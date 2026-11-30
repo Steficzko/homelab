@@ -41,7 +41,7 @@ spec:
       containers:
         - name: app
           # Tag AND digest, bumped together by a homelab PR (rollback = git revert of that PR).
-          image: ghcr.io/steficzko/elwanycomp:sha-06fa293017d7-20261129@sha256:bdbc0f3fce4c1f254b55f2b1124ef97d20cbced66a36c831f2a52315b24d88b0
+          image: ghcr.io/steficzko/elwanycomp:sha-b853a492126c-20261130@sha256:1a03d40a10b228ecc7df2f532d6e70957a2588d9e247fd38b555af83642ede27
           imagePullPolicy: IfNotPresent
           ports: [{containerPort: 8000, name: http}]
           env:
