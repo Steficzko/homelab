@@ -175,7 +175,9 @@ ports:
   # middlewares, so a slow client must be cut: readTimeout here, not on `web`, where a cap
   # would break long Immich/Nextcloud uploads (see web above). Owner decision 2026-11-23.
   # ClusterIP Service only, never `lan`: a LAN client reaching it directly could forge
-  # CF-Connecting-IP. No forwardedHeaders, same as web (Traefik defaults).
+  # CF-Connecting-IP. No forwardedHeaders, same as web (Traefik defaults). Inside the
+  # cluster, NetworkPolicy comp-tunnel-only (extraObjects below, ADR-051) lets only the
+  # cloudflared-elwany pods reach :8447, so no other pod can forge the header either.
   comp:
     port: 8447
     exposedPort: 8081
@@ -201,3 +203,37 @@ extraObjects:
         stsSeconds: 31536000
         stsIncludeSubdomains: true
         stsPreload: false   # deliberate, see the ingress-nginx values comment
+  # ADR-051: :8447 (comp) only from the team-elwany tunnel pods, the one tunnel whose
+  # Cloudflare routes point at traefik:8081 (checked 2026-11-30). Every other port stays
+  # open to every source, as before: a pod selected by a policy refuses whatever no rule
+  # allows, so each port Traefik serves must be listed here. A new entrypoint port must be
+  # added to the first rule, or it is closed.
+  - apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: comp-tunnel-only
+      namespace: traefik
+    spec:
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: traefik
+          app.kubernetes.io/instance: traefik-traefik
+      policyTypes: [Ingress]
+      ingress:
+        - ports:   # no `from`: any source, as before
+            - {port: 8000, protocol: TCP}   # web
+            - {port: 8443, protocol: TCP}   # websecure
+            - {port: 8444, protocol: TCP}   # lan
+            - {port: 8445, protocol: TCP}   # agents
+            - {port: 8446, protocol: TCP}   # trusted
+            - {port: 8080, protocol: TCP}   # traefik (ping, probes)
+            - {port: 9100, protocol: TCP}   # metrics
+        - from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: cloudflare-tunnel
+              podSelector:
+                matchLabels:
+                  app: cloudflared-elwany
+          ports:
+            - {port: 8447, protocol: TCP}   # comp

@@ -30,6 +30,7 @@ quietly overwritten. The ones I got wrong are still here on purpose.
 |---|---|---|
 | [044](ADR-044-traefik-replaces-ingress-nginx.md) | Traefik replaces ingress-nginx; ClusterIP only, tunnels are the sole entry | Accepted |
 | [044-amend](ADR-044-amendment-2026-10-22-lan-path-immich.md) | A LAN path for Immich only (VIP `.210`, Traefik `lan` entrypoint) | Draft |
+| [051](ADR-051-traefik-comp-entrypoint-tunnel-only.md) | Traefik `comp` entrypoint reachable only from the team-elwany tunnel (NetworkPolicy) | Accepted |
 | [039](ADR-039-network-segmentation-opnsense-vlans.md) | Network segmentation: OPNsense, managed switch, VLANs | Draft (replanned, to be superseded) |
 | [040](ADR-040-cluster-dns-independent-of-host-dns.md) | Cluster DNS no longer inherits the nodes' resolv.conf | Draft (running since 2026-09-16) |
 | [043](ADR-043-edge-router-beelink-to-flint.md) | Edge router: Beelink interim, Flint 2 as the permanent edge | Draft |
