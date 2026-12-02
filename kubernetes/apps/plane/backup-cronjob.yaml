@@ -55,7 +55,7 @@ spec:
                 - { name: tools, mountPath: /tools }
           containers:
             - name: dump
-              image: postgres:15-alpine@sha256:54e0dd8e8cddcdbb9156c2486eed5a43eccb7214d7c6828097d41ce049fb3984
+              image: postgres:15-alpine@sha256:71280c83ff4f237f613c69f706729310e1ab65f70f6c06824bc53ba6b7480875
               envFrom:
                 - secretRef: { name: plane-pgdb-secret }    # POSTGRES_USER / POSTGRES_DB / POSTGRES_PASSWORD
                 - secretRef: { name: backup-s3-secret }     # AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_ENDPOINTS
