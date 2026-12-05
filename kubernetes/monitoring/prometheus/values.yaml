@@ -283,22 +283,27 @@ prometheus:
             regex: "elwanycomp(-staging)?;.*|.*;elwanycomp(-staging)?"
             targetLabel: __tmp_comp
             replacement: "1"
+            action: replace
           - sourceLabels: [job]
             regex: "elwanycomp-outside|speedtest-tracker"
             targetLabel: __tmp_comp
             replacement: "1"
+            action: replace
           - sourceLabels: [pod]
             regex: "cloudflared-elwany-.*"
             targetLabel: __tmp_comp
             replacement: "1"
+            action: replace
           - sourceLabels: [entrypoint]
             regex: "comp"
             targetLabel: __tmp_comp
             replacement: "1"
+            action: replace
           - sourceLabels: [job, instance]
             regex: "node-exporter;k3s-prg-w2"
             targetLabel: __tmp_comp
             replacement: "1"
+            action: replace
           - sourceLabels: [__tmp_comp]
             regex: "1"
             action: keep
@@ -306,6 +311,7 @@ prometheus:
             action: labeldrop
           - targetLabel: source
             replacement: k3s-prometheus
+            action: replace
     # ADR-030: prefer workers. 3.2Gi, the single biggest pod — was on r1 (etcd node) at 76% mem.
     affinity:
       nodeAffinity:
