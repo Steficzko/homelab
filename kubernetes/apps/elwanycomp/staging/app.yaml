@@ -57,11 +57,8 @@ spec:
             - {name: ELWANYCOMP_DB, value: "/data/elwanycomp.db"}
             - name: ELWANYCOMP_PIN_PEPPER
               valueFrom: {secretKeyRef: {name: elwanycomp-pepper, key: pepper}}
-            # REF-61 Telegram bot, test site only. One token = one long-polling pod; production stays
-            # without token/egress until the owner's go. Secret: telegram-secret.sops.yaml (applied by hand).
-            - name: TELEGRAM_BOT_TOKEN
-              valueFrom: {secretKeyRef: {name: elwanycomp-telegram, key: token}}
-            - {name: TELEGRAM_POLL, value: "1"}
+            # REF-61 Telegram bot: OFF on test (owner, 2026-12-05). One token = one long-polling pod, and it
+            # goes to production. Secret elwanycomp-telegram and /data/telegram-users.json are kept here.
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
