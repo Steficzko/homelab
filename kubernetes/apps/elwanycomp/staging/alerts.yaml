@@ -1,0 +1,41 @@
+# Deployed via ArgoCD (bootstrap: elwanycomp-staging.yaml).
+# The test site's copy of the production alerts (owner decision obs-board A, 2026-12-05).
+# Severity warning on purpose: the test site restarts and restores often, so these go to the
+# quiet 12 h digest route in monitoring/prometheus/values.yaml, never the immediate page.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: elwanycomp-alerts
+  namespace: elwanycomp-staging
+  labels:
+    release: kube-prometheus-stack   # required by the Prometheus ruleSelector
+spec:
+  groups:
+    - name: elwanycomp-staging
+      rules:
+        - alert: ElwanyCompTestNotReady
+          expr: kube_deployment_status_replicas_available{namespace="elwanycomp-staging", deployment="elwanycomp"} < 1
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: "Test site has no ready pod for 10 minutes"
+        - alert: ElwanyCompTestAbsent
+          expr: absent(kube_deployment_status_replicas_available{namespace="elwanycomp-staging", deployment="elwanycomp"})
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: "No test-site deployment metrics for 10 minutes"
+        - alert: ElwanyCompTestOOMKilled
+          expr: >-
+            (increase(kube_pod_container_status_restarts_total{namespace="elwanycomp-staging", container="app"}[10m]) > 0)
+            and on (namespace, pod, container)
+            (kube_pod_container_status_last_terminated_reason{namespace="elwanycomp-staging", container="app", reason="OOMKilled"} == 1)
+          labels: {severity: warning}
+          annotations:
+            summary: "Test site was OOM-killed"
+        - alert: ElwanyCompTestDownFromOutside
+          expr: probe_success{app="elwanycomp", site="test"} == 0
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: "Test site unreachable from outside: {{ $labels.instance }}"

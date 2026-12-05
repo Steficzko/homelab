@@ -1,0 +1,1431 @@
+# ElwanyComp event-day board (live) (owner decision obs-board A, 2026-12-05; plan: app repo
+# decisions/observability-plan-20261205.md section 3). Generated, not hand-edited; every query was run
+# against Prometheus/Loki before the file was written. No app change: metrics are cAdvisor,
+# kube-state-metrics, Longhorn, Traefik, cloudflared and the blackbox probes; event activity comes from
+# the app's JSON log lines in Loki. Variable "Site" switches production/test.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-elwanycomp-event
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: "ElwanyComp"
+data:
+  elwanycomp-event.json: |
+    {
+      "uid": "elwanycomp-event",
+      "title": "Competition: event day",
+      "tags": [
+        "elwanycomp",
+        "event"
+      ],
+      "timezone": "Europe/Prague",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "30s",
+      "editable": true,
+      "graphTooltip": 1,
+      "time": {
+        "from": "now-6h",
+        "to": "now"
+      },
+      "templating": {
+        "list": [
+          {
+            "name": "ns",
+            "label": "Site",
+            "type": "custom",
+            "query": "elwanycomp,elwanycomp-staging",
+            "current": {
+              "text": "elwanycomp",
+              "value": "elwanycomp"
+            },
+            "options": [
+              {
+                "text": "elwanycomp",
+                "value": "elwanycomp",
+                "selected": true
+              },
+              {
+                "text": "elwanycomp-staging",
+                "value": "elwanycomp-staging",
+                "selected": false
+              }
+            ]
+          },
+          {
+            "name": "site",
+            "label": "Probe site",
+            "type": "custom",
+            "query": "prod,test",
+            "current": {
+              "text": "prod",
+              "value": "prod"
+            },
+            "options": [
+              {
+                "text": "prod",
+                "value": "prod",
+                "selected": true
+              },
+              {
+                "text": "test",
+                "value": "test",
+                "selected": false
+              }
+            ]
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "row",
+          "title": "Now",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Site up from outside",
+          "gridPos": {
+            "x": 0,
+            "y": 1,
+            "w": 4,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "min(probe_success{app=\"elwanycomp\", site=\"$site\"})",
+              "refId": "C",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "green",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none"
+          },
+          "description": "1 = every probed host answers through Cloudflare."
+        },
+        {
+          "id": 5,
+          "type": "stat",
+          "title": "Pod ready",
+          "gridPos": {
+            "x": 4,
+            "y": 1,
+            "w": 4,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max(kube_deployment_status_replicas_available{namespace=\"$ns\", deployment=\"elwanycomp\"})",
+              "refId": "E",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "green",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none"
+          }
+        },
+        {
+          "id": 7,
+          "type": "stat",
+          "title": "Restarts today",
+          "gridPos": {
+            "x": 8,
+            "y": 1,
+            "w": 4,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=\"$ns\", container=\"app\"}[24h]))",
+              "refId": "G",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none"
+          }
+        },
+        {
+          "id": 9,
+          "type": "stat",
+          "title": "5xx last 5 min",
+          "gridPos": {
+            "x": 12,
+            "y": 1,
+            "w": 4,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "sum(count_over_time({namespace=\"$ns\", container=\"app\"} |= `\"event\": \"request\"` | json | path !~ \"/(healthz|livez)\" | status >= 500 [5m])) or vector(0)",
+              "refId": "I",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none"
+          }
+        },
+        {
+          "id": 11,
+          "type": "stat",
+          "title": "Results today",
+          "gridPos": {
+            "x": 16,
+            "y": 1,
+            "w": 4,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "sum(count_over_time({namespace=\"$ns\", container=\"app\"} |~ `\"event\": \"result\\.(create|recorded)\"` [24h])) or vector(0)",
+              "refId": "K",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none"
+          }
+        },
+        {
+          "id": 13,
+          "type": "stat",
+          "title": "Bot started (24 h)",
+          "gridPos": {
+            "x": 20,
+            "y": 1,
+            "w": 4,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "sum(count_over_time({namespace=\"$ns\", container=\"app\"} |= `\"event\": \"telegram.on\"` [24h])) or vector(0)",
+              "refId": "M",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "orange",
+                    "value": null
+                  },
+                  {
+                    "color": "green",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none"
+          },
+          "description": "Count of telegram.on lines: 0 means the bot never started on this site."
+        },
+        {
+          "id": 14,
+          "type": "row",
+          "title": "Load on the app",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 5,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 17,
+          "type": "timeseries",
+          "title": "CPU (cores) vs request",
+          "gridPos": {
+            "x": 0,
+            "y": 6,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"$ns\", container=\"app\"}[2m]))",
+              "refId": "P",
+              "legendFormat": "used"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max(kube_pod_container_resource_requests{namespace=\"$ns\", container=\"app\", resource=\"cpu\"})",
+              "refId": "Q",
+              "legendFormat": "requested"
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "description": "One uvicorn process: about 1 core is the ceiling. Alert at 0.8 for 10 min."
+        },
+        {
+          "id": 20,
+          "type": "timeseries",
+          "title": "Memory vs limit",
+          "gridPos": {
+            "x": 12,
+            "y": 6,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max(container_memory_working_set_bytes{namespace=\"$ns\", container=\"app\"})",
+              "refId": "S",
+              "legendFormat": "working set"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max(kube_pod_container_resource_limits{namespace=\"$ns\", container=\"app\", resource=\"memory\"})",
+              "refId": "T",
+              "legendFormat": "limit"
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 21,
+          "type": "row",
+          "title": "Traffic",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 14,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 23,
+          "type": "timeseries",
+          "title": "Requests per second by kind",
+          "gridPos": {
+            "x": 0,
+            "y": 15,
+            "w": 12,
+            "h": 9
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "sum by (kind) (count_over_time({namespace=\"$ns\", container=\"app\"} |= `\"event\": \"request\"` | json | path !~ \"/(healthz|livez)\" | label_format kind=`{{ if hasPrefix \"/api/public/\" .path }}{{ if contains \"/board\" .path }}boards{{ else }}public{{ end }}{{ else if hasPrefix \"/api/mat\" .path }}officials{{ else if or (hasPrefix \"/api/admin\" .path) (hasPrefix \"/api/org\" .path) (hasPrefix \"/api/team\" .path) (hasPrefix \"/api/me\" .path) (hasPrefix \"/api/log\" .path) }}staff{{ else }}pages{{ end }}` [1m])) / 60",
+              "refId": "W",
+              "legendFormat": "{{kind}}"
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps",
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "description": "From the app's own request log. boards = TV boards and overlays; public = live page; officials = mat tablets; staff = admin/organiser/team."
+        },
+        {
+          "id": 25,
+          "type": "timeseries",
+          "title": "Latency p95 by kind (app timing)",
+          "gridPos": {
+            "x": 12,
+            "y": 15,
+            "w": 12,
+            "h": 9
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "quantile_over_time(0.95, {namespace=\"$ns\", container=\"app\"} |= `\"event\": \"request\"` | json | path !~ \"/(healthz|livez)\" | label_format kind=`{{ if hasPrefix \"/api/public/\" .path }}{{ if contains \"/board\" .path }}boards{{ else }}public{{ end }}{{ else if hasPrefix \"/api/mat\" .path }}officials{{ else if or (hasPrefix \"/api/admin\" .path) (hasPrefix \"/api/org\" .path) (hasPrefix \"/api/team\" .path) (hasPrefix \"/api/me\" .path) (hasPrefix \"/api/log\" .path) }}staff{{ else }}pages{{ end }}` | unwrap ms [2m]) by (kind)",
+              "refId": "Y",
+              "legendFormat": "{{kind}}"
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ms",
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "description": "Alert: p95 over all kinds above 1000 ms for 5 min."
+        },
+        {
+          "id": 29,
+          "type": "timeseries",
+          "title": "Edge latency p50/p95/p99 (Traefik comp entrypoint)",
+          "gridPos": {
+            "x": 0,
+            "y": 24,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.5, sum by (le) (rate(traefik_entrypoint_request_duration_seconds_bucket{entrypoint=\"comp\"}[2m])))",
+              "refId": "A",
+              "legendFormat": "p50"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.95, sum by (le) (rate(traefik_entrypoint_request_duration_seconds_bucket{entrypoint=\"comp\"}[2m])))",
+              "refId": "B",
+              "legendFormat": "p95"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.99, sum by (le) (rate(traefik_entrypoint_request_duration_seconds_bucket{entrypoint=\"comp\"}[2m])))",
+              "refId": "C",
+              "legendFormat": "p99"
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "description": "Traefik's view: production and test together (the entrypoint is shared)."
+        },
+        {
+          "id": 31,
+          "type": "timeseries",
+          "title": "Refusals and errors per minute",
+          "gridPos": {
+            "x": 12,
+            "y": 24,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "sum by (status) (count_over_time({namespace=\"$ns\", container=\"app\"} |= `\"event\": \"request\"` | json | path !~ \"/(healthz|livez)\" | status >= 400 [1m]))",
+              "refId": "E",
+              "legendFormat": "{{status}}"
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "description": "429 = rate limit turned someone away; 409 = conflict; 5xx = server error."
+        },
+        {
+          "id": 33,
+          "type": "timeseries",
+          "title": "Board polls per minute per mat",
+          "gridPos": {
+            "x": 0,
+            "y": 32,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "sum by (mat) (count_over_time({namespace=\"$ns\", container=\"app\"} |= `\"event\": \"request\"` | json | path =~ \".*/mats/[0-9]+/board\" | label_format mat=`{{ regexReplaceAll \".*/mats/([0-9]+)/board\" .path \"${1}\" }}` [1m]))",
+              "refId": "G",
+              "legendFormat": "mat {{mat}}"
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "description": "Screens open per mat, roughly: each open board polls at a fixed rate."
+        },
+        {
+          "id": 35,
+          "type": "timeseries",
+          "title": "Public live-page polls per minute (viewers, estimate)",
+          "gridPos": {
+            "x": 12,
+            "y": 32,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "sum(count_over_time({namespace=\"$ns\", container=\"app\"} |= `\"event\": \"request\"` | json | path !~ \"/(healthz|livez)\" | path =~ \"/api/public/events/[^/]+/live\" [1m]))",
+              "refId": "I",
+              "legendFormat": "live polls"
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "description": "Divide by one viewer's polls per minute for a head count."
+        },
+        {
+          "id": 36,
+          "type": "row",
+          "title": "The event",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 40,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 39,
+          "type": "timeseries",
+          "title": "Results recorded per 15 min",
+          "gridPos": {
+            "x": 0,
+            "y": 41,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "sum(count_over_time({namespace=\"$ns\", container=\"app\"} |~ `\"event\": \"result\\.(create|recorded)\"` [15m]))",
+              "refId": "L",
+              "legendFormat": "results"
+            },
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "sum(count_over_time({namespace=\"$ns\", container=\"app\"} |= `\"event\": \"match.clock\"` [15m]))",
+              "refId": "M",
+              "legendFormat": "clock actions"
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "description": "Clock actions without results for 15 min pages ElwanyCompMatStuck (production)."
+        },
+        {
+          "id": 41,
+          "type": "timeseries",
+          "title": "Officials' trouble per 15 min",
+          "gridPos": {
+            "x": 12,
+            "y": 41,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "sum by (event) (count_over_time({namespace=\"$ns\", container=\"app\"} |~ `\"event\": \"(score\\.live\\.take_over|score\\.live\\.other_device|result\\.fix|result\\.delete|match\\.mark_undo)\"` | json [15m]))",
+              "refId": "O",
+              "legendFormat": "{{event}}"
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 42,
+          "type": "row",
+          "title": "Disk, node, network",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 49,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 45,
+          "type": "timeseries",
+          "title": "Data volume size",
+          "gridPos": {
+            "x": 0,
+            "y": 50,
+            "w": 6,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max(longhorn_volume_actual_size_bytes{pvc=\"elwanycomp-data\", pvc_namespace=\"$ns\"})",
+              "refId": "R",
+              "legendFormat": "used"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max(longhorn_volume_capacity_bytes{pvc=\"elwanycomp-data\", pvc_namespace=\"$ns\"})",
+              "refId": "S",
+              "legendFormat": "capacity"
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes",
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 48,
+          "type": "timeseries",
+          "title": "Disk write/read latency",
+          "gridPos": {
+            "x": 6,
+            "y": 50,
+            "w": 6,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max(longhorn_volume_write_latency{pvc=\"elwanycomp-data\", pvc_namespace=\"$ns\"})",
+              "refId": "U",
+              "legendFormat": "write"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max(longhorn_volume_read_latency{pvc=\"elwanycomp-data\", pvc_namespace=\"$ns\"})",
+              "refId": "V",
+              "legendFormat": "read"
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ns",
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 51,
+          "type": "timeseries",
+          "title": "Node k3s-prg-w2: CPU busy, memory used",
+          "gridPos": {
+            "x": 12,
+            "y": 50,
+            "w": 6,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "1 - avg(rate(node_cpu_seconds_total{instance=\"k3s-prg-w2\", mode=\"idle\"}[2m]))",
+              "refId": "X",
+              "legendFormat": "CPU busy"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "1 - node_memory_MemAvailable_bytes{instance=\"k3s-prg-w2\"} / node_memory_MemTotal_bytes{instance=\"k3s-prg-w2\"}",
+              "refId": "Y",
+              "legendFormat": "memory used"
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "description": "The node both comp sites run on (6 cores, 32 GB)."
+        },
+        {
+          "id": 53,
+          "type": "timeseries",
+          "title": "House upload (speedtest, Prague)",
+          "gridPos": {
+            "x": 18,
+            "y": 50,
+            "w": 6,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max(speedtest_tracker_upload_bits{nas=\"repy\"})",
+              "refId": "A",
+              "legendFormat": "upload"
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bps",
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "description": "Hourly test. The live streams share this upload."
+        },
+        {
+          "id": 56,
+          "type": "timeseries",
+          "title": "Tunnel: requests and errors per second",
+          "gridPos": {
+            "x": 0,
+            "y": 58,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(cloudflared_tunnel_total_requests{pod=~\"cloudflared-elwany-.*\"}[2m]))",
+              "refId": "C",
+              "legendFormat": "requests"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(rate(cloudflared_tunnel_request_errors{pod=~\"cloudflared-elwany-.*\"}[2m]))",
+              "refId": "D",
+              "legendFormat": "errors"
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps",
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "description": "team-elwany tunnel, production and test together."
+        },
+        {
+          "id": 58,
+          "type": "stat",
+          "title": "Tunnel connections to Cloudflare",
+          "gridPos": {
+            "x": 12,
+            "y": 58,
+            "w": 4,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(cloudflared_tunnel_ha_connections{pod=~\"cloudflared-elwany-.*\"})",
+              "refId": "F",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "red",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  },
+                  {
+                    "color": "green",
+                    "value": 4
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none"
+          }
+        },
+        {
+          "id": 60,
+          "type": "timeseries",
+          "title": "Outside probe time per host",
+          "gridPos": {
+            "x": 16,
+            "y": 58,
+            "w": 8,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "probe_duration_seconds{app=\"elwanycomp\", site=\"$site\"}",
+              "refId": "H",
+              "legendFormat": "{{instance}}"
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 61,
+          "type": "row",
+          "title": "Logs",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 66,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 63,
+          "type": "logs",
+          "title": "Bot (telegram.*)",
+          "gridPos": {
+            "x": 0,
+            "y": 67,
+            "w": 12,
+            "h": 10
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "{namespace=\"$ns\", container=\"app\"} |~ `\"event\": \"telegram\\.`",
+              "refId": "K",
+              "legendFormat": ""
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "sortOrder": "Descending"
+          }
+        },
+        {
+          "id": 65,
+          "type": "logs",
+          "title": "Errors and warnings",
+          "gridPos": {
+            "x": 12,
+            "y": 67,
+            "w": 12,
+            "h": 10
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "{namespace=\"$ns\", container=\"app\"} |~ `\"level\": \"(error|warning)\"`",
+              "refId": "M",
+              "legendFormat": ""
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "sortOrder": "Descending"
+          }
+        }
+      ]
+    }

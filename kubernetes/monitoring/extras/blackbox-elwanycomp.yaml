@@ -1,0 +1,86 @@
+# ElwanyComp outside-path probes (owner decision obs-board A, 2026-12-05).
+# blackbox_exporter fetches the four public hostnames through Cloudflare exactly as a
+# visitor does: pod -> house internet -> Cloudflare edge -> team-elwany tunnel -> Traefik
+# `comp` -> app. A failure anywhere on that path shows up as probe_success 0.
+# Kuma and UptimeRobot check the same URLs, but neither feeds Prometheus, so neither can
+# drive the event-day board or the alert rules in apps/elwanycomp/*/alerts.yaml.
+# Each probe is one GET every 30 s per host (4 lines a minute in each app's request log).
+# /healthz answers on the staff hosts only (the app's host gate), so staff probes hit
+# /healthz and public probes hit the home page.
+# ponytail: the image's built-in config (module http_2xx) is enough; add a ConfigMap
+# only when a probe needs a body match.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blackbox-exporter
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: blackbox-exporter}
+  template:
+    metadata:
+      labels: {app: blackbox-exporter}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: blackbox-exporter
+          image: quay.io/prometheus/blackbox-exporter:v0.27.0@sha256:a50c4c0eda297baa1678cd4dc4712a67fdea713b832d43ce7fcc5f9bea05094d
+          ports: [{containerPort: 9115, name: http}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 64Mi}
+          readinessProbe:
+            httpGet: {path: /-/healthy, port: http}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: blackbox-exporter
+  namespace: monitoring
+spec:
+  selector: {app: blackbox-exporter}
+  ports: [{name: http, port: 9115, targetPort: http}]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: elwanycomp-prod
+  namespace: monitoring
+  labels: {release: kube-prometheus-stack}
+spec:
+  jobName: elwanycomp-outside
+  interval: 30s
+  module: http_2xx
+  prober: {url: blackbox-exporter.monitoring.svc:9115}
+  targets:
+    staticConfig:
+      labels: {app: elwanycomp, site: prod}
+      static:
+        - https://comp-staff.teamelwany.com/healthz
+        - https://competitions.teamelwany.com/
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: elwanycomp-test
+  namespace: monitoring
+  labels: {release: kube-prometheus-stack}
+spec:
+  jobName: elwanycomp-outside
+  interval: 30s
+  module: http_2xx
+  prober: {url: blackbox-exporter.monitoring.svc:9115}
+  targets:
+    staticConfig:
+      labels: {app: elwanycomp, site: test}
+      static:
+        - https://comp-test-staff.teamelwany.com/healthz
+        - https://comp-test.teamelwany.com/

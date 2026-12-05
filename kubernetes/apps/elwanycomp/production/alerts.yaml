@@ -77,3 +77,72 @@ spec:
             description: >-
               The container hit its memory limit and was restarted. Look for a burst of uploads in
               `kubectl -n elwanycomp logs deploy/elwanycomp --previous`.
+
+    # Event-day additions (owner decision obs-board A, 2026-12-05; plan in the app repo
+    # decisions/observability-plan-20261205.md section 4). Critical on purpose, same reason as above.
+    # The log-based ones (slow, 5xx, 429, bot, mat stuck) are Loki ruler rules in
+    # monitoring/extras/loki-rules-elwanycomp.yaml.
+    - name: elwanycomp-event
+      rules:
+        # monitoring/extras/blackbox-elwanycomp.yaml: the visitor's path through Cloudflare.
+        - alert: ElwanyCompDownFromOutside
+          expr: probe_success{app="elwanycomp", site="prod"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "ElwanyComp unreachable from outside: {{ $labels.instance }}"
+            description: >-
+              The blackbox probe through Cloudflare has failed for 2 minutes. If ElwanyCompNotReady
+              is quiet the pod is fine and the path is not: tunnel (`kubectl -n cloudflare-tunnel
+              get pods -l app=cloudflared-elwany`), the house internet, or Cloudflare.
+        - alert: ElwanyCompCPUHigh
+          expr: sum(rate(container_cpu_usage_seconds_total{namespace="elwanycomp", container="app"}[5m])) > 0.8
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "ElwanyComp CPU above 0.8 cores for 10 minutes ({{ $value | humanize }})"
+            description: >-
+              One uvicorn process uses at most about one core, so this is close to the ceiling:
+              pages and boards slow down next. Note the time for the capacity report.
+        - alert: ElwanyCompMemoryHigh
+          expr: >-
+            max(container_memory_working_set_bytes{namespace="elwanycomp", container="app"})
+            / max(kube_pod_container_resource_limits{namespace="elwanycomp", container="app", resource="memory"}) > 0.85
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "ElwanyComp memory above 85% of its limit for 5 minutes"
+            description: >-
+              {{ $value | humanizePercentage }} of the limit. At 100% the pod is OOM-killed
+              (ElwanyCompOOMKilled). Usually a burst of photo uploads.
+        - alert: ElwanyCompDiskFilling
+          expr: >-
+            max(longhorn_volume_actual_size_bytes{pvc="elwanycomp-data", pvc_namespace="elwanycomp"})
+            / max(longhorn_volume_capacity_bytes{pvc="elwanycomp-data", pvc_namespace="elwanycomp"}) > 0.8
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "ElwanyComp data volume above 80% ({{ $value | humanizePercentage }})"
+            description: >-
+              Longhorn's actual size includes freed blocks not yet trimmed, so this can read high
+              while SQLite is smaller. Check `du -sh /data` in the pod; old before-restore copies
+              in /data are safe to move off.
+        # The team-elwany tunnel carries prod and test; it is the only way in for both.
+        - alert: ElwanyCompTunnelTrouble
+          expr: >-
+            (sum(cloudflared_tunnel_ha_connections{namespace="cloudflare-tunnel", pod=~"cloudflared-elwany-.*"}) < 1)
+            or
+            (sum(rate(cloudflared_tunnel_request_errors{namespace="cloudflare-tunnel", pod=~"cloudflared-elwany-.*"}[5m]))
+              / sum(rate(cloudflared_tunnel_total_requests{namespace="cloudflare-tunnel", pod=~"cloudflared-elwany-.*"}[5m])) > 0.01)
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "ElwanyComp tunnel: no connection to Cloudflare, or errors above 1%"
+            description: >-
+              `kubectl -n cloudflare-tunnel logs -l app=cloudflared-elwany --tail=50`. Errors here
+              mean Cloudflare could not reach Traefik/the app through the tunnel.

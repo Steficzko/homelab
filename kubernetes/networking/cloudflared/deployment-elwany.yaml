@@ -32,9 +32,16 @@ spec:
             # slots failing "network is unreachable".
             - --edge-ip-version
             - "4"
+            # Prometheus metrics for the ElwanyComp event board (owner decision obs-board A,
+            # 2026-12-05): requests, errors, HA connections. Scraped by
+            # monitoring/extras/cloudflared-elwany-podmonitor.yaml. Pod network only; nothing
+            # routes to it from outside the cluster.
+            - --metrics
+            - 0.0.0.0:2000
             - run
             - --token
             - $(TUNNEL_TOKEN)
+          ports: [{containerPort: 2000, name: metrics}]
           env:
             - name: TUNNEL_TOKEN
               valueFrom:
