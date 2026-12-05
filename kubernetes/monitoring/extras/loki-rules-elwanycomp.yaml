@@ -1,0 +1,96 @@
+# ElwanyComp production alerts that only the app's own log lines can answer (owner decision
+# obs-board A, 2026-12-05; plan: app repo decisions/observability-plan-20261205.md section 4).
+# The app image is frozen for 11 Dec, so there is no /metrics: every number here comes from the
+# JSON lines Alloy already ships to Loki. Each HTTP request is one line
+#   {"event": "request", "method": ..., "path": ..., "status": ..., "ms": ...}
+# Severity critical: event-day pages go straight to the owner's Telegram (default route).
+# Every expression was run against Loki before this file was written.
+#
+# Limits, on purpose:
+# - Mat stuck is event-wide, not per mat: result.create carries no mat number. Per mat needs the
+#   app's /metrics (after 11 Dec).
+# - Bot not started fires on any production start without telegram.on. Production gets the bot
+#   at the next promotion, so this is armed from then on; a restart before that would page once.
+# - Bot failure event names are matched loosely (any telegram.* line at warning/error, any
+#   telegram.* line mentioning drop), because the bot code is newer than this file.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loki-rules-elwanycomp
+  namespace: monitoring
+  labels:
+    loki_rule: ""                            # picked up by the loki-sc-rules sidecar
+  annotations:
+    k8s-sidecar-target-directory: "fake"     # relative to /rules => /rules/fake (single tenant)
+data:
+  elwanycomp.yaml: |
+    groups:
+      - name: elwanycomp-logs
+        interval: 1m
+        rules:
+          - alert: ElwanyCompSlow
+            expr: |
+              quantile_over_time(0.95,
+                {namespace="elwanycomp", container="app"} |= `"event": "request"` | json
+                | path !~ "/(healthz|livez)" | unwrap ms [5m]) by (namespace) > 1000
+            for: 5m
+            labels: {severity: critical}
+            annotations:
+              summary: "ElwanyComp p95 response time above 1 s for 5 minutes"
+              description: "p95 {{ $value }} ms (app's own timing, probes excluded). Check CPU on the event board."
+          - alert: ElwanyCompErrors
+            expr: |
+              (sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |= `"event": "request"` | json | status >= 500 [5m])) > 5)
+              or
+              (sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |= `"event": "request"` | json | status >= 500 [5m]))
+                / sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |= `"event": "request"` [5m])) > 0.01)
+            for: 5m
+            labels: {severity: critical}
+            annotations:
+              summary: "ElwanyComp server errors (5xx) above 1% or more than 5 in 5 minutes"
+              description: 'Loki: {namespace="elwanycomp"} | json | status >= 500, and level="error" lines.'
+          - alert: ElwanyCompViewersTurnedAway
+            expr: |
+              sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |= `"event": "request"` | json
+                | path =~ "/api/public/.*|/live/.*|/" | status = 429 [1m])) > 10
+            for: 5m
+            labels: {severity: critical}
+            annotations:
+              summary: "ElwanyComp refusing public viewers (429) above 10 a minute"
+              description: "The app's rate limits are turning visitors away. Note the time for the capacity report."
+          - alert: ElwanyCompBotNotStarted
+            expr: |
+              (sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |= `"event": "startup.ready"` [15m])) > 0)
+              unless on (namespace)
+              (sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |= `"event": "telegram.on"` [15m])) > 0)
+            for: 5m
+            labels: {severity: critical}
+            annotations:
+              summary: "ElwanyComp started without its Telegram bot (no telegram.on)"
+              description: "Check TELEGRAM_BOT_TOKEN / TELEGRAM_POLL on the Deployment and the start-up log lines."
+          - alert: ElwanyCompBotConflict
+            expr: |
+              sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |~ `"event": "telegram\.` |~ `409|[Cc]onflict` [5m])) > 0
+            labels: {severity: critical}
+            annotations:
+              summary: "ElwanyComp bot conflict (409): another process is polling the same bot"
+              description: "Only one getUpdates reader per token. Check the test site has no TELEGRAM_POLL and no listener runs elsewhere."
+          - alert: ElwanyCompBotFailing
+            expr: |
+              (sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |~ `"event": "telegram\.` | json | level =~ "error|warning" [10m])) > 3)
+              or
+              (sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |~ `"event": "telegram\.[a-z_.]*drop` [10m])) > 0)
+            labels: {severity: critical}
+            annotations:
+              summary: "ElwanyComp bot failing: more than 3 send failures, or a dropped message, in 10 minutes"
+              description: 'Loki: {namespace="elwanycomp"} |~ "telegram\\."'
+          - alert: ElwanyCompMatStuck
+            expr: |
+              (sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |= `"event": "match.clock"` [15m])) > 0)
+              unless on (namespace)
+              (sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |~ `"event": "result\.(create|recorded)"` [15m])) > 0)
+            for: 5m
+            labels: {severity: critical}
+            annotations:
+              summary: "ElwanyComp: clocks running but no result recorded for 15+ minutes"
+              description: "Fights are being timed but none has ended in a result. A mat may be stuck (event-wide check; the log has no mat number)."

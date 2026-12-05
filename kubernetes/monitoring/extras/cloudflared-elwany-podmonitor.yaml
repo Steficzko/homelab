@@ -1,0 +1,17 @@
+# Scrapes the team-elwany tunnel (networking/cloudflared/deployment-elwany.yaml, --metrics :2000)
+# for the ElwanyComp event board and the tunnel alert (owner decision obs-board A, 2026-12-05).
+# cloudflare-tunnel has no NetworkPolicy, so Prometheus reaches :2000 directly.
+# ponytail: only the elwany tunnel; the others can get the same flag when someone wants them.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: cloudflared-elwany
+  namespace: monitoring
+  labels: {release: kube-prometheus-stack}
+spec:
+  namespaceSelector: {matchNames: [cloudflare-tunnel]}
+  selector:
+    matchLabels: {app: cloudflared-elwany}
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 30s

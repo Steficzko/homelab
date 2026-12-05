@@ -265,6 +265,47 @@ prometheus:
     # is a 30Gi PVC, not a bigger number here against the same volume.
     retention: 7d
     retentionSize: 14GiB
+    # ElwanyComp event numbers kept long-term (owner decision obs-keep A, 2026-12-05): only the
+    # competition series are copied to VictoriaMetrics (Home) on Prague Unraid, -retentionPeriod=10y,
+    # the store Grafana already reads as "VictoriaMetrics (Home)". Everything else stays 7d here.
+    # Kept: both comp namespaces (cAdvisor, kube-state-metrics), their Longhorn volumes, the outside
+    # probes, the team-elwany tunnel, Traefik's `comp` entrypoint, node k3s-prg-w2 (where the app
+    # runs) and the house speedtest (upload is the live-stream ceiling). A few thousand series.
+    # Credentials: the same Secret Grafana uses (grafana-victoriametrics.sops.yaml, applied by hand).
+    # ponytail: one keep-list; if VM is down Prometheus buffers ~2 h of WAL, then drops. Fine for this.
+    remoteWrite:
+      - url: http://192.168.1.100:8428/api/v1/write
+        basicAuth:
+          username: {name: grafana-victoriametrics, key: VM_USER}
+          password: {name: grafana-victoriametrics, key: VM_PASSWORD}
+        writeRelabelConfigs:
+          - sourceLabels: [namespace, pvc_namespace]
+            regex: "elwanycomp(-staging)?;.*|.*;elwanycomp(-staging)?"
+            targetLabel: __tmp_comp
+            replacement: "1"
+          - sourceLabels: [job]
+            regex: "elwanycomp-outside|speedtest-tracker"
+            targetLabel: __tmp_comp
+            replacement: "1"
+          - sourceLabels: [pod]
+            regex: "cloudflared-elwany-.*"
+            targetLabel: __tmp_comp
+            replacement: "1"
+          - sourceLabels: [entrypoint]
+            regex: "comp"
+            targetLabel: __tmp_comp
+            replacement: "1"
+          - sourceLabels: [job, instance]
+            regex: "node-exporter;k3s-prg-w2"
+            targetLabel: __tmp_comp
+            replacement: "1"
+          - sourceLabels: [__tmp_comp]
+            regex: "1"
+            action: keep
+          - regex: __tmp_comp
+            action: labeldrop
+          - targetLabel: source
+            replacement: k3s-prometheus
     # ADR-030: prefer workers. 3.2Gi, the single biggest pod — was on r1 (etcd node) at 76% mem.
     affinity:
       nodeAffinity:

@@ -1,0 +1,894 @@
+# ElwanyComp after-the-event capacity report (owner decision obs-board A, 2026-12-05; plan: app repo
+# decisions/observability-plan-20261205.md section 3). Generated, not hand-edited; every query was run
+# against Prometheus/Loki before the file was written. No app change: metrics are cAdvisor,
+# kube-state-metrics, Longhorn, Traefik, cloudflared and the blackbox probes; event activity comes from
+# the app's JSON log lines in Loki. Variable "Site" switches production/test.
+# Fixed to 11 Dec 2026 (Prague 07:00-23:00); metrics from VictoriaMetrics (Home), kept 10 years.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-elwanycomp-after
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: "ElwanyComp"
+data:
+  elwanycomp-after.json: |
+    {
+      "uid": "elwanycomp-after",
+      "title": "Competition: after the event",
+      "tags": [
+        "elwanycomp",
+        "event"
+      ],
+      "timezone": "Europe/Prague",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "",
+      "editable": true,
+      "graphTooltip": 1,
+      "time": {
+        "from": "2026-12-11T06:00:00.000Z",
+        "to": "2026-12-11T22:00:00.000Z"
+      },
+      "templating": {
+        "list": [
+          {
+            "name": "ns",
+            "label": "Site",
+            "type": "custom",
+            "query": "elwanycomp,elwanycomp-staging",
+            "current": {
+              "text": "elwanycomp",
+              "value": "elwanycomp"
+            },
+            "options": [
+              {
+                "text": "elwanycomp",
+                "value": "elwanycomp",
+                "selected": true
+              },
+              {
+                "text": "elwanycomp-staging",
+                "value": "elwanycomp-staging",
+                "selected": false
+              }
+            ]
+          },
+          {
+            "name": "site",
+            "label": "Probe site",
+            "type": "custom",
+            "query": "prod,test",
+            "current": {
+              "text": "prod",
+              "value": "prod"
+            },
+            "options": [
+              {
+                "text": "prod",
+                "value": "prod",
+                "selected": true
+              },
+              {
+                "text": "test",
+                "value": "test",
+                "selected": false
+              }
+            ]
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "text",
+          "title": "How to read this",
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 24,
+            "h": 4
+          },
+          "targets": [],
+          "datasource": null,
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {
+            "mode": "markdown",
+            "content": "Fixed to the event day. Metrics come from **VictoriaMetrics (Home)** (kept 10 years); log-derived panels come from Loki, which keeps **31 days**: export them to CSV before 11 Jan. Streams (YouTube peak viewers, OBS dropped frames, bitrate) and Cloudflare per-host/country numbers are not in this cluster: they come from the CSVs kept with the app repo's decisions/."
+          }
+        },
+        {
+          "id": 2,
+          "type": "row",
+          "title": "Peaks",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 4,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "Peak CPU (cores)",
+          "gridPos": {
+            "x": 0,
+            "y": 5,
+            "w": 4,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "victoriametrics-home"
+              },
+              "expr": "max_over_time(sum(rate(container_cpu_usage_seconds_total{namespace=\"$ns\", container=\"app\"}[2m]))[$__range:1m])",
+              "refId": "D",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics-home"
+          },
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none"
+          }
+        },
+        {
+          "id": 6,
+          "type": "stat",
+          "title": "Peak memory",
+          "gridPos": {
+            "x": 4,
+            "y": 5,
+            "w": 4,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "victoriametrics-home"
+              },
+              "expr": "max_over_time(max(container_memory_working_set_bytes{namespace=\"$ns\", container=\"app\"})[$__range:1m])",
+              "refId": "F",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics-home"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bytes"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none"
+          }
+        },
+        {
+          "id": 8,
+          "type": "stat",
+          "title": "Peak requests/s (1-min, Traefik)",
+          "gridPos": {
+            "x": 8,
+            "y": 5,
+            "w": 4,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "victoriametrics-home"
+              },
+              "expr": "max_over_time(sum(rate(traefik_entrypoint_requests_total{entrypoint=\"comp\"}[1m]))[$__range:1m])",
+              "refId": "H",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics-home"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none"
+          },
+          "description": "Test and production together; test is quiet on the event day."
+        },
+        {
+          "id": 10,
+          "type": "stat",
+          "title": "Peak node w2 CPU",
+          "gridPos": {
+            "x": 12,
+            "y": 5,
+            "w": 4,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "victoriametrics-home"
+              },
+              "expr": "max_over_time((1 - avg(rate(node_cpu_seconds_total{instance=\"k3s-prg-w2\", mode=\"idle\"}[2m])))[$__range:1m])",
+              "refId": "J",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics-home"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none"
+          }
+        },
+        {
+          "id": 12,
+          "type": "stat",
+          "title": "Results recorded",
+          "gridPos": {
+            "x": 16,
+            "y": 5,
+            "w": 4,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "sum(count_over_time({namespace=\"$ns\", container=\"app\"} |~ `\"event\": \"result\\.(create|recorded)\"` [$__range]))",
+              "refId": "L",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none"
+          }
+        },
+        {
+          "id": 14,
+          "type": "stat",
+          "title": "Restarts",
+          "gridPos": {
+            "x": 20,
+            "y": 5,
+            "w": 4,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "victoriametrics-home"
+              },
+              "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=\"$ns\", container=\"app\"}[$__range]))",
+              "refId": "N",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics-home"
+          },
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none"
+          }
+        },
+        {
+          "id": 15,
+          "type": "row",
+          "title": "Through the day",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 9,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 18,
+          "type": "timeseries",
+          "title": "CPU and memory",
+          "gridPos": {
+            "x": 0,
+            "y": 10,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "victoriametrics-home"
+              },
+              "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"$ns\", container=\"app\"}[2m]))",
+              "refId": "Q",
+              "legendFormat": "CPU cores"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "victoriametrics-home"
+              },
+              "expr": "max(container_memory_working_set_bytes{namespace=\"$ns\", container=\"app\"}) / 1e9",
+              "refId": "R",
+              "legendFormat": "memory GB"
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics-home"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 20,
+          "type": "timeseries",
+          "title": "Requests per second by kind",
+          "gridPos": {
+            "x": 12,
+            "y": 10,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "sum by (kind) (count_over_time({namespace=\"$ns\", container=\"app\"} |= `\"event\": \"request\"` | json | path !~ \"/(healthz|livez)\" | label_format kind=`{{ if hasPrefix \"/api/public/\" .path }}{{ if contains \"/board\" .path }}boards{{ else }}public{{ end }}{{ else if hasPrefix \"/api/mat\" .path }}officials{{ else if or (hasPrefix \"/api/admin\" .path) (hasPrefix \"/api/org\" .path) (hasPrefix \"/api/team\" .path) (hasPrefix \"/api/me\" .path) (hasPrefix \"/api/log\" .path) }}staff{{ else }}pages{{ end }}` [5m])) / 300",
+              "refId": "T",
+              "legendFormat": "{{kind}}"
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "reqps",
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 22,
+          "type": "timeseries",
+          "title": "CPU per request (millicores per req/s)",
+          "gridPos": {
+            "x": 0,
+            "y": 18,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "victoriametrics-home"
+              },
+              "expr": "1000 * sum(rate(container_cpu_usage_seconds_total{namespace=\"$ns\", container=\"app\"}[5m])) / sum(rate(traefik_entrypoint_requests_total{entrypoint=\"comp\"}[5m]))",
+              "refId": "V",
+              "legendFormat": "m-cores per req/s"
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics-home"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          },
+          "description": "Traefik counts test and production together; on the event day test is quiet."
+        },
+        {
+          "id": 24,
+          "type": "piechart",
+          "title": "Traffic mix",
+          "gridPos": {
+            "x": 12,
+            "y": 18,
+            "w": 6,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "sum by (kind) (count_over_time({namespace=\"$ns\", container=\"app\"} |= `\"event\": \"request\"` | json | path !~ \"/(healthz|livez)\" | label_format kind=`{{ if hasPrefix \"/api/public/\" .path }}{{ if contains \"/board\" .path }}boards{{ else }}public{{ end }}{{ else if hasPrefix \"/api/mat\" .path }}officials{{ else if or (hasPrefix \"/api/admin\" .path) (hasPrefix \"/api/org\" .path) (hasPrefix \"/api/team\" .path) (hasPrefix \"/api/me\" .path) (hasPrefix \"/api/log\" .path) }}staff{{ else }}pages{{ end }}` [$__range]))",
+              "refId": "X",
+              "legendFormat": "{{kind}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {}
+        },
+        {
+          "id": 26,
+          "type": "timeseries",
+          "title": "Latency p95 (app timing)",
+          "gridPos": {
+            "x": 18,
+            "y": 18,
+            "w": 6,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "quantile_over_time(0.95, {namespace=\"$ns\", container=\"app\"} |= `\"event\": \"request\"` | json | path !~ \"/(healthz|livez)\" | unwrap ms [5m]) by (namespace)",
+              "refId": "Z",
+              "legendFormat": "p95"
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ms",
+              "custom": {
+                "lineWidth": 1,
+                "fillOpacity": 10,
+                "showPoints": "never"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi"
+            }
+          }
+        },
+        {
+          "id": 28,
+          "type": "barchart",
+          "title": "Results per hour",
+          "gridPos": {
+            "x": 0,
+            "y": 26,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "sum(count_over_time({namespace=\"$ns\", container=\"app\"} |~ `\"event\": \"result\\.(create|recorded)\"` [1h]))",
+              "refId": "B",
+              "legendFormat": "results"
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {
+            "xTickLabelRotation": -45
+          }
+        },
+        {
+          "id": 30,
+          "type": "table",
+          "title": "Officials' trouble (whole day)",
+          "gridPos": {
+            "x": 12,
+            "y": 26,
+            "w": 6,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "sum by (event) (count_over_time({namespace=\"$ns\", container=\"app\"} |~ `\"event\": \"(score\\.live\\.take_over|score\\.live\\.other_device|result\\.fix|result\\.delete|match\\.mark_undo)\"` | json [$__range]))",
+              "refId": "D",
+              "legendFormat": "{{event}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {}
+        },
+        {
+          "id": 32,
+          "type": "table",
+          "title": "Telegram (whole day)",
+          "gridPos": {
+            "x": 18,
+            "y": 26,
+            "w": 6,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "loki",
+                "uid": "P8E80F9AEF21F6940"
+              },
+              "expr": "sum by (event, level) (count_over_time({namespace=\"$ns\", container=\"app\"} |~ `\"event\": \"telegram\\.` | json [$__range]))",
+              "refId": "F",
+              "legendFormat": "{{event}} {{level}}",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "loki",
+            "uid": "P8E80F9AEF21F6940"
+          },
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": []
+          },
+          "options": {}
+        },
+        {
+          "id": 33,
+          "type": "row",
+          "title": "Headroom",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 34,
+            "w": 24,
+            "h": 1
+          },
+          "panels": []
+        },
+        {
+          "id": 35,
+          "type": "stat",
+          "title": "Busiest minute: CPU vs 1 core",
+          "gridPos": {
+            "x": 0,
+            "y": 35,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "victoriametrics-home"
+              },
+              "expr": "max_over_time(sum(rate(container_cpu_usage_seconds_total{namespace=\"$ns\", container=\"app\"}[1m]))[$__range:1m])",
+              "refId": "I",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics-home"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none"
+          }
+        },
+        {
+          "id": 37,
+          "type": "stat",
+          "title": "Busiest minute: memory vs limit",
+          "gridPos": {
+            "x": 6,
+            "y": 35,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "victoriametrics-home"
+              },
+              "expr": "max_over_time(max(container_memory_working_set_bytes{namespace=\"$ns\", container=\"app\"})[$__range:1m]) / max(kube_pod_container_resource_limits{namespace=\"$ns\", container=\"app\", resource=\"memory\"})",
+              "refId": "K",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics-home"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none"
+          }
+        },
+        {
+          "id": 39,
+          "type": "stat",
+          "title": "Worst disk write latency",
+          "gridPos": {
+            "x": 12,
+            "y": 35,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "victoriametrics-home"
+              },
+              "expr": "max_over_time(max(longhorn_volume_write_latency{pvc=\"elwanycomp-data\", pvc_namespace=\"$ns\"})[$__range:1m])",
+              "refId": "M",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics-home"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ns"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none"
+          }
+        },
+        {
+          "id": 41,
+          "type": "stat",
+          "title": "Lowest house upload",
+          "gridPos": {
+            "x": 18,
+            "y": 35,
+            "w": 6,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "victoriametrics-home"
+              },
+              "expr": "min_over_time(max(speedtest_tracker_upload_bits{nas=\"repy\"})[$__range:1h])",
+              "refId": "O",
+              "legendFormat": "",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "datasource": {
+            "type": "prometheus",
+            "uid": "victoriametrics-home"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "bps"
+            },
+            "overrides": []
+          },
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ]
+            },
+            "colorMode": "value",
+            "graphMode": "none"
+          }
+        }
+      ]
+    }
