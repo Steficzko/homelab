@@ -11,8 +11,9 @@
 #   app's /metrics (after 11 Dec).
 # - Bot not started fires on any production start without telegram.on. Production gets the bot
 #   at the next promotion, so this is armed from then on; a restart before that would page once.
-# - Bot failure event names are matched loosely (any telegram.* line at warning/error, any
-#   telegram.* line mentioning drop), because the bot code is newer than this file.
+# - Bot event names are the app's (CompApp PR 161, 0bdfe5e). Harmless ones (edit_failed,
+#   answer_failed, note_failed, phone_mat_failed, tap_refused, link_*, linked, claimed, removed,
+#   claim_off) are deliberately not alerted on.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -62,28 +63,37 @@ data:
             expr: |
               (sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |= `"event": "startup.ready"` [15m])) > 0)
               unless on (namespace)
-              (sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |= `"event": "telegram.on"` [15m])) > 0)
+              (sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |~ `"event": "telegram\.(on|off)"` [15m])) > 0)
             for: 5m
             labels: {severity: critical}
             annotations:
-              summary: "ElwanyComp started without its Telegram bot (no telegram.on)"
-              description: "Check TELEGRAM_BOT_TOKEN / TELEGRAM_POLL on the Deployment and the start-up log lines."
+              summary: "ElwanyComp started without its Telegram bot (neither telegram.on nor telegram.off)"
+              description: "telegram.off means deliberately off and does not page. Check TELEGRAM_BOT_TOKEN / TELEGRAM_POLL and the start-up lines."
           - alert: ElwanyCompBotConflict
             expr: |
-              sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |~ `"event": "telegram\.` |~ `409|[Cc]onflict` [5m])) > 0
+              sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |= `"event": "telegram.poll_failed"` |~ `409|[Cc]onflict` [5m])) > 0
             labels: {severity: critical}
             annotations:
               summary: "ElwanyComp bot conflict (409): another process is polling the same bot"
               description: "Only one getUpdates reader per token. Check the test site has no TELEGRAM_POLL and no listener runs elsewhere."
           - alert: ElwanyCompBotFailing
             expr: |
-              (sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |~ `"event": "telegram\.` | json | level =~ "error|warning" [10m])) > 3)
+              (sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |= `"event": "telegram.send_failed"` [10m])) > 3)
               or
-              (sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |~ `"event": "telegram\.[a-z_.]*drop` [10m])) > 0)
+              (sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |~ `"event": "telegram\.(send_dropped|dropped)"` [10m])) > 0)
+              or
+              (sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |~ `"event": "telegram\.(poll_failed|update_failed|watch_failed)"` [10m])) > 3)
             labels: {severity: critical}
             annotations:
-              summary: "ElwanyComp bot failing: more than 3 send failures, or a dropped message, in 10 minutes"
-              description: 'Loki: {namespace="elwanycomp"} |~ "telegram\\."'
+              summary: "ElwanyComp bot failing: sends failing or dropped, or its poll loop erroring"
+              description: 'Loki: {namespace="elwanycomp"} |~ "telegram\\.(send_|dropped|poll_|update_|watch_)"'
+          - alert: ElwanyCompBotConfig
+            expr: |
+              sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |~ `"event": "telegram\.(users_unreadable|no_super_admin)"` [15m])) > 0
+            labels: {severity: critical}
+            annotations:
+              summary: "ElwanyComp bot config trouble: users file unreadable or no super admin"
+              description: "Check /data/telegram-users.json (owner elwanycomp, mode 600, valid JSON, at least one super admin)."
           - alert: ElwanyCompMatStuck
             expr: |
               (sum by (namespace) (count_over_time({namespace="elwanycomp", container="app"} |= `"event": "match.clock"` [15m])) > 0)
