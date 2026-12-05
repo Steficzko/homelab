@@ -41,7 +41,7 @@ spec:
       containers:
         - name: app
           # Tag AND digest, bumped together by a homelab PR (rollback = git revert of that PR).
-          image: ghcr.io/steficzko/elwanycomp:sha-cc11361533a3-20261201@sha256:08e629e86a694886aa8fc053e286f8dc9b0cbb5db4b3ada1305a99a7381fc999
+          image: ghcr.io/steficzko/elwanycomp:sha-f6de8946ca87-20261205@sha256:49937a4f61f2964a443703a60b216ec1425da108f0326e3efa2ceba74cd23f33
           imagePullPolicy: IfNotPresent
           ports: [{containerPort: 8000, name: http}]
           env:
@@ -58,6 +58,13 @@ spec:
             - {name: ELWANYCOMP_DB, value: "/data/elwanycomp.db"}
             - name: ELWANYCOMP_PIN_PEPPER
               valueFrom: {secretKeyRef: {name: elwanycomp-pepper, key: pepper}}
+            # REF-61 Telegram bot @TE_COMP_BOT, production only (owner, freeze card 19: no bot on test).
+            # One token = one long-polling pod: replicas 1 + Recreate keep it that way, and the test
+            # site has no TELEGRAM_* env. Secret: telegram-secret.sops.yaml (applied by hand, Argo
+            # excludes *.sops.yaml). Users: /data/telegram-users.json on the data volume (mode 600).
+            - name: TELEGRAM_BOT_TOKEN
+              valueFrom: {secretKeyRef: {name: elwanycomp-telegram, key: token}}
+            - {name: TELEGRAM_POLL, value: "1"}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
