@@ -29,7 +29,7 @@ spec:
                   - { key: kubernetes.io/hostname, operator: In, values: [k3s-prg-w1] }
       containers:
         - name: capture
-          image: ghcr.io/jauderho/yt-dlp:latest@sha256:21ac9f76b462ffa6221eb8bf97e8ef5e690a88a4f5d1c42b1bfc3427a17d97eb   # Alpine + python3.14 + ffmpeg 8 + yt-dlp; nothing installed at start
+          image: ghcr.io/jauderho/yt-dlp:latest@sha256:c7596bba74d11314b0a3a0327c6778b23ff2b737739916ec84835aa95758f5b1   # Alpine + python3.14 + ffmpeg 8 + yt-dlp; nothing installed at start
           command: ["python3", "/app/capture.py"]
           securityContext:
             runAsUser: 99
