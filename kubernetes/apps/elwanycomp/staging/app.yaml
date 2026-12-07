@@ -57,8 +57,8 @@ spec:
             - {name: ELWANYCOMP_DB, value: "/data/elwanycomp.db"}
             - name: ELWANYCOMP_PIN_PEPPER
               valueFrom: {secretKeyRef: {name: elwanycomp-pepper, key: pepper}}
-            # REF-61 Telegram bot: OFF on test (owner, 2026-12-05). One token = one long-polling pod, and it
-            # goes to production. Secret elwanycomp-telegram and /data/telegram-users.json are kept here.
+            # REF-61 Telegram bot: production only. Nothing Telegram on test (owner, 2026-12-07): no token
+            # secret, no users file, no egress to Telegram.
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

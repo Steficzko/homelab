@@ -1,8 +1,8 @@
 # Deployed via ArgoCD (bootstrap: elwanycomp-staging.yaml).
 # Additive over networkpolicy-default-deny.yaml. Every flow below is an explicit grant.
 #
-# elwanycomp: in from Traefik only, on the container port. Egress: default-deny DNS plus Telegram (below);
-# otherwise no outbound calls (no mail, no webhooks, no other external APIs).
+# elwanycomp: in from Traefik only, on the container port. Egress: default-deny DNS only (Telegram removed
+# from test, owner 2026-12-07); no outbound calls (no mail, no webhooks, no other external APIs).
 # Traefik-only ingress is half of what makes CF-Connecting-IP trustworthy; the other half is
 # the Ingress router sitting on Traefik's `comp` entrypoint only (ingress.yaml), which from outside
 # the cluster only the tunnel reaches (the LAN LoadBalancer exposes `lan`/`trusted`, not `comp`). Cloudflare sets
@@ -15,25 +15,9 @@ metadata:
 spec:
   podSelector:
     matchLabels: {app: elwanycomp}
-  policyTypes: [Ingress, Egress]
+  policyTypes: [Ingress]
   ingress:
     - from:
         - namespaceSelector:
             matchLabels: {kubernetes.io/metadata.name: traefik}
       ports: [{port: 8000, protocol: TCP}]
-  # REF-61 Telegram bot (owner option C, 2026-12-04): HTTPS out to Telegram only, test site only.
-  # The app long-polls api.telegram.org; no inbound/webhook. NetworkPolicy cannot match a hostname,
-  # so this is Telegram's published IPv4 list (https://core.telegram.org/resources/cidr.txt).
-  # ponytail: static CIDRs; if api.telegram.org ever moves outside them, refresh from that URL.
-  egress:
-    - to:
-        - ipBlock: {cidr: 149.154.160.0/20}
-        - ipBlock: {cidr: 91.108.4.0/22}
-        - ipBlock: {cidr: 91.108.8.0/22}
-        - ipBlock: {cidr: 91.108.12.0/22}
-        - ipBlock: {cidr: 91.108.16.0/22}
-        - ipBlock: {cidr: 91.108.20.0/22}
-        - ipBlock: {cidr: 91.108.56.0/22}
-        - ipBlock: {cidr: 91.105.192.0/23}
-        - ipBlock: {cidr: 185.76.151.0/24}
-      ports: [{port: 443, protocol: TCP}]
