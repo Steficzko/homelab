@@ -61,7 +61,7 @@ spec:
                     operator: DoesNotExist
       containers:
         - name: neo4j
-          image: neo4j:5-community@sha256:0bf0ec1c55ca60ea3841fe33615921909b3dd355cd77c1f37ef121fb7192cc88
+          image: neo4j:5-community@sha256:11840c0d05d796e092205eea604aec64d447e3f259fb7bde105d0adc14c8dd4f
           envFrom:
             - secretRef: { name: neo4j-auth }        # NEO4J_AUTH=neo4j/<password>
           env:
