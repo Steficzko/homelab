@@ -31,7 +31,7 @@ spec:
         - name: n8n
           # Tag+digest pin, stable channel only (2.45.x was pre-release). Greece DR
           # pins (disaster-recovery/greece) must move in step.
-          image: n8nio/n8n:2.49.8@sha256:9a83f64039070a846723cdf7d95b85db9ad1e6fadb38cad1ca12eceb04e04f33
+          image: n8nio/n8n:2.50.3@sha256:6dc48a8dbdfe070b3babacd128995635e61cd19da9172b9aa0d5546792bd4a23
           envFrom:
             - secretRef:
                 name: n8n-secret
