@@ -26,14 +26,14 @@ spec:
       securityContext: { runAsUser: 33, runAsGroup: 33, runAsNonRoot: true }
       initContainers:
         - name: php-conf
-          image: nextcloud:35.0.3-apache@sha256:8b59ac6b521409e84ae084429f1cc9e4b381aa39d836ac38f7a03e9fb913fd9f
+          image: nextcloud:35.0.4-apache@sha256:44580008a8e335bcaff0d0c4342e011389576b84c8593d01c1f335c158520447
           command: ["sh", "-c", "cp -r /usr/local/etc/php/conf.d/. /conf.d/"]
           volumeMounts:
             - name: php-conf
               mountPath: /conf.d
       containers:
         - name: nextcloud
-          image: nextcloud:35.0.3-apache@sha256:8b59ac6b521409e84ae084429f1cc9e4b381aa39d836ac38f7a03e9fb913fd9f
+          image: nextcloud:35.0.4-apache@sha256:44580008a8e335bcaff0d0c4342e011389576b84c8593d01c1f335c158520447
           ports:
             - containerPort: 80
           env:
