@@ -72,7 +72,7 @@ spec:
           restartPolicy: Never
           containers:
             - name: catchup
-              image: nixery.dev/shell/kubectl/jq/coreutils@sha256:e2f9afddefb4165ba966ff61bced81df59711317658872795db34765b35a95f7
+              image: nixery.dev/shell/kubectl/jq/coreutils@sha256:81d3da8a8fce0c1b229cadbf13a3b2e819711643124c4ac0a7e2ab0122e97921
               env:
                 - name: MAX_AGE_HOURS
                   value: "20"
