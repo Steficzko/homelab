@@ -9,7 +9,7 @@ S=${S:-$(mktemp -d)}   # working dir; needs wh_ids.json (ids of active webhook-o
 GH=root@100.85.129.88
 ACCT=90e7dc337477819281ed982a7f6afe32; TUN=0fb9fd16-cf43-4235-b9d5-9dca0166bc3f
 HOLD=${HOLD:-300}
-IMG='n8nio/n8n:2.49.8@sha256:9a83f64039070a846723cdf7d95b85db9ad1e6fadb38cad1ca12eceb04e04f33'
+IMG='n8nio/n8n:2.50.15@sha256:818ae55aa208b147d2314c5f3c573d3232b110f8f76528a50ba6305c64b8cb3c'
 PROBE='https://auto.kostikidis.net/webhook/kimono-offer-state'
 WF_PROBE=wMRGuMRK09FOfUQh
 gsh(){ ssh -o BatchMode=yes -o ConnectTimeout=15 $GH "$@"; }
