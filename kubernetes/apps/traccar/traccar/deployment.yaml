@@ -1,0 +1,59 @@
+# Traccar GPS server for the Hilux Teltonika FMC003 (Plane APPS-56).
+# Config is env-only (CONFIG_USE_ENVIRONMENT_VARIABLES): key a.bCd -> env A_B_CD.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: traccar
+  namespace: traccar
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: traccar
+  template:
+    metadata:
+      labels:
+        app: traccar
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: traccar
+          image: traccar/traccar:6.18.1@sha256:8fb8b477131f9f46987c53e10cc67be98e9d9757acb11402421feaeb39be8b34
+          env:
+            - { name: CONFIG_USE_ENVIRONMENT_VARIABLES, value: "true" }
+            - { name: DATABASE_DRIVER, value: org.postgresql.Driver }
+            - { name: DATABASE_URL, value: "jdbc:postgresql://postgres:5432/traccar" }
+            - name: DATABASE_USER
+              valueFrom: { secretKeyRef: { name: postgres-secret, key: POSTGRES_USER } }
+            - name: DATABASE_PASSWORD
+              valueFrom: { secretKeyRef: { name: postgres-secret, key: POSTGRES_PASSWORD } }
+            # Only the Teltonika listener; without this Traccar opens ~200 protocol ports.
+            - { name: PROTOCOLS_ENABLE, value: teltonika }
+            - { name: TELTONIKA_PORT, value: "5027" }
+            # Unknown IMEIs are dropped, never auto-created.
+            - { name: DATABASE_REGISTER_UNKNOWN, value: "false" }
+            - { name: WEB_SHOW_STACK_TRACES, value: "false" }
+            - { name: NOTIFICATOR_TYPES, value: "web,telegram" }
+            - { name: PROCESSING_COPY_ATTRIBUTES_ENABLE, value: "true" }
+            - { name: PROCESSING_COPY_ATTRIBUTES, value: "fuel,obdOdometer" }
+          ports:
+            - { name: web, containerPort: 8082 }
+            - { name: teltonika, containerPort: 5027 }
+          readinessProbe:
+            tcpSocket: { port: 8082 }
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: 8082 }
+            initialDelaySeconds: 90
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests: { memory: 384Mi, cpu: "50m" }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - { name: logs, mountPath: /opt/traccar/logs }
+      volumes:
+        - { name: logs, emptyDir: {} }

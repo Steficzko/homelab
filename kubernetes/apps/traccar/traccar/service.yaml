@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: traccar
+  namespace: traccar
+spec:
+  selector: { app: traccar }
+  ports:
+    - { name: web, port: 8082, targetPort: web }
+---
+# Tracker ingress from the internet (router port forward -> any node IP :5027).
+# Cluster policy: works whichever node runs the pod; source IP is SNAT'd, so the
+# netpol cannot filter by source — Traccar's registerUnknown=false is the gate.
+apiVersion: v1
+kind: Service
+metadata:
+  name: traccar-teltonika
+  namespace: traccar
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Cluster
+  selector: { app: traccar }
+  ports:
+    - { name: teltonika, port: 5027, targetPort: teltonika, protocol: TCP }
