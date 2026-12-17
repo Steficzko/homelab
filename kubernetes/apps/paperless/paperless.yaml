@@ -111,14 +111,14 @@ spec:
             - { name: PAPERLESS_CONSUMER_DELETE_DUPLICATES, value: "1" }
           ports: [{ name: http, containerPort: 8000 }]
           startupProbe:                 # first boot runs migrations and builds the index
-            httpGet: { path: /accounts/login/, port: http }
+            httpGet: { path: /accounts/login/, port: http, httpHeaders: [{ name: Host, value: xartura.kostikidis.net }] }   # 3.6 checks ALLOWED_HOSTS; kubelet would send the pod IP
             periodSeconds: 10
             failureThreshold: 60
           readinessProbe:
-            httpGet: { path: /accounts/login/, port: http }
+            httpGet: { path: /accounts/login/, port: http, httpHeaders: [{ name: Host, value: xartura.kostikidis.net }] }   # 3.6 checks ALLOWED_HOSTS; kubelet would send the pod IP
             periodSeconds: 15
           livenessProbe:
-            httpGet: { path: /accounts/login/, port: http }
+            httpGet: { path: /accounts/login/, port: http, httpHeaders: [{ name: Host, value: xartura.kostikidis.net }] }   # 3.6 checks ALLOWED_HOSTS; kubelet would send the pod IP
             periodSeconds: 30
             failureThreshold: 5
           resources: { requests: { memory: 768Mi, cpu: "100m" }, limits: { memory: 4Gi, cpu: "2" } }   # OCR is CPU-only Tesseract; the cap keeps a batch from starving w2   # 2026-11-05 right-sized from 7d p95 (was 300m; p95 25m, peak 331m)
