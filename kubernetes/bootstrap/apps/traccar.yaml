@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traccar
+  namespace: argocd
+spec:
+  project: default
+  # Traccar GPS server for the Hilux tracker (Plane APPS-56). Web UI LAN-only;
+  # only TCP 5027 is meant for the internet, via a router port forward (owner OK required).
+  source:
+    repoURL: https://github.com/Steficzko/homelab.git
+    targetRevision: HEAD
+    path: kubernetes/apps/traccar
+    directory:
+      recurse: true
+      exclude: '*.sops.yaml'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: traccar
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
