@@ -28,7 +28,7 @@ metadata:
   name: cloudflared-xenagos
   namespace: xenagos
 spec:
-  replicas: 0   # CUTOVER: 0 until data is copied; then 2 (HA, both connect the same tunnel)
+  replicas: 2   # HA: both connect the same tunnel
   selector:
     matchLabels: { app: cloudflared-xenagos }
   template:
