@@ -41,6 +41,8 @@ spec:
       ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
     - to: [{ podSelector: { matchLabels: { app: praga-guides } } }]
       ports: [{ port: 8900 }]
+    - to: [{ podSelector: { matchLabels: { app: praga-site } } }]
+      ports: [{ port: 8901 }]
     - to: [{ ipBlock: { cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16] } }]
       ports: [{ port: 7844, protocol: UDP }, { port: 7844, protocol: TCP }, { port: 443 }]
 ---

@@ -11,6 +11,8 @@ data:
     tunnel: d02e5755-acc2-4cbf-907f-bd6ff1f2e1db
     credentials-file: /etc/cloudflared/creds/credentials.json
     ingress:
+      - { hostname: xenagos.vip, service: "http://praga-site.xenagos.svc.cluster.local:8901" }
+      - { hostname: www.xenagos.vip, service: "http://praga-site.xenagos.svc.cluster.local:8901" }
       - { hostname: stefanos.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
       - { hostname: marianna.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
       - { hostname: kostas.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
