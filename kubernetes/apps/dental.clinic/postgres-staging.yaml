@@ -48,7 +48,7 @@ spec:
         - name: postgres
           # same pinned digest as production — staging must rehearse on the
           # exact server version it is vouching for
-          image: postgres:16-alpine@sha256:32d89e53fae4fdd5b1dfc4d5b3bab30ddc63bc11828467ac89f80e4fcb9ae585
+          image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
           ports: [{containerPort: 5432}]
           env:
             - {name: POSTGRES_DB, value: clinic}
