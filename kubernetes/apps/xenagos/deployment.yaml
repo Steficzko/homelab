@@ -30,14 +30,14 @@ spec:
       initContainers:
         # Page JS is baked into the built pages on the PVC: every rollout re-bakes them with this image's code.
         - name: refresh-pages
-          image: ghcr.io/steficzko/praga-guides:sha-14d2fb8e4fbf8e79da9ff99535493a4fbcfdeb7e@sha256:f9d088f6df4107cab9bbc222f14d1623714877d3af5480f84cdfe8e8534e0038
+          image: ghcr.io/steficzko/praga-guides:sha-4700c4fd22b8aa385ae7780beebf9f662d40c278@sha256:b55a4f92c88c193ad106f4312581e52059883ba14870c76a562f32cd7cf0f2d1
           command: [sh, -c, 'cd /app && python3 -m praga.page --refresh /data/guides/*/*.html']
           volumeMounts: [{ name: data, mountPath: /data }, { name: tmp, mountPath: /tmp }]
           resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }
           securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
       containers:
         - name: praga
-          image: ghcr.io/steficzko/praga-guides:sha-14d2fb8e4fbf8e79da9ff99535493a4fbcfdeb7e@sha256:f9d088f6df4107cab9bbc222f14d1623714877d3af5480f84cdfe8e8534e0038
+          image: ghcr.io/steficzko/praga-guides:sha-4700c4fd22b8aa385ae7780beebf9f662d40c278@sha256:b55a4f92c88c193ad106f4312581e52059883ba14870c76a562f32cd7cf0f2d1
           ports: [{ name: http, containerPort: 8900 }]
           env:
             - { name: PRAGA_DOMAIN, value: xenagos.vip }
