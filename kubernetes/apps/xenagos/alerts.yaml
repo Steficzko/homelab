@@ -40,7 +40,7 @@ spec:
         # Turnstile is fail-closed: if Cloudflare adds ranges that the praga-guides NetworkPolicy lacks, guest
         # look-ups fail silently. cf-ranges-check compares the policy with cloudflare.com/ips-v4 every hour.
         - alert: XenagosCloudflareRangesStale
-          expr: time() - kube_cronjob_status_last_successful_time{namespace="xenagos",cronjob="cf-ranges-check"} > 10800
+          expr: (time() - kube_cronjob_status_last_successful_time{namespace="xenagos",cronjob="cf-ranges-check"} > 10800) or absent(kube_cronjob_status_last_successful_time{namespace="xenagos",cronjob="cf-ranges-check"})
           for: 10m
           labels: { severity: critical }
           annotations: { summary: "Cloudflare IP ranges differ from the xenagos NetworkPolicy (or the check fails): guest robot check may break. Logs: kubectl -n xenagos logs job/<latest cf-ranges-check>" }
