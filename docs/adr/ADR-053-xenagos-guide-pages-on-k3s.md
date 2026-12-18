@@ -1,0 +1,73 @@
+# ADR-053: Xenagos guide pages run on k3s, deployed from git
+
+- Status: Accepted (live 2026-12-18 03:18 Prague)
+- Owner order: everything on k3s, deployed from Argo-synced git
+- Related: PragaEL ADR-0015 (app side), Plane APPS-57..65
+
+## Context
+
+*.xenagos.vip (the PragaEL `praga` app: guide pages, guest room finder) ran outside the cluster,
+deployed by hand copies. Code on disk matched no git commit, and a chaos test wrote to live guide state. Real groups use it daily until mid-January 2027.
+
+## Decision
+
+Everything runs in namespace `xenagos`, Argo app `xenagos`, path `kubernetes/apps/xenagos`.
+
+| Piece | What |
+|---|---|
+| `praga-guides` Deployment | 1 replica, `python3 -m praga.serve --dir /data/guides`, PVC `praga-data` (Longhorn, daily backup label). initContainer `refresh-pages` re-bakes page JS on every rollout. HTTP probes on `/` with a guide Host header. |
+| `praga-site` Deployment | 2 replicas, static xenagos.vip + www (`--site /app/site`, noindex, no Access). |
+| `cloudflared-xenagos` | Same locally-managed tunnel `d02e5755` as before; named hosts only, no wildcard (ConfigMap). 2 replicas spread across nodes (DoNotSchedule). |
+| `praga-backup` CronJob | Every 20 min: tar guides/ trips/ inbox/ → age → MinIO `app-backups/praga-guides/slot-HHMM` (24 h ring) + `day-<Mon>` (7 d); size-verified; purges `*.before-reset-*` older than 30 d. |
+| `praga-notify` CronJob | Every 5 min: `_notify.jsonl` → owner Telegram, prefixed 🛎. Renames to `.sending` **under `flock _notify.jsonl.lock`** (the server appends under the same lock). Keeps unsent lines on failure. |
+| `xenagos-alerts` PrometheusRule | Server down, tunnel down, backup > 45 min, notify failing 30 min, PVC < 20 % free → Alertmanager → Telegram. |
+| NetworkPolicies | praga-guides/site reachable only from cloudflared-xenagos; egress only DNS + Cloudflare (Turnstile) / Telegram / MinIO 192.168.1.100:9100 per pod role. |
+| Secrets (SOPS, applied server-side by hand) | `praga-turnstile`, `cloudflared-xenagos-creds`, `praga-backup`, `praga-telegram`, `ghcr-pull`. |
+
+Image `ghcr.io/steficzko/praga-guides:sha-<commit>@sha256:<digest>` is built by PragaEL CI on
+GitHub-hosted runners (tests first, node + age installed) on every push to main.
+
+## Operations
+
+**Rollout (zero downtime).** Merge in PragaEL → CI pushes the image → bump the digest in the four
+manifests that pin it (deployment, site, backup-cronjob, notify-cronjob) → PR + merge in homelab → Argo
+syncs. Strategy RollingUpdate maxSurge 1 / maxUnavailable 0 with required same-node podAffinity (RWO PVC).
+The overlap is safe because every writer in the app takes a per-file `flock` (PragaEL #35). Verified
+18 Dec: restart under 0.2 s polling from Greece, 207 OK / 0 failed.
+
+**Adding a guide (order matters; serve.py only checks the Access header is present).**
+1. Cloudflare Access app `<g>.xenagos.vip/app`, guide e-mail + owner's two, session 2160 h.
+2. Hostname in `cloudflared.yaml` ConfigMap (git), then `cloudflared tunnel route dns d02e5755… <g>.xenagos.vip`.
+3. Restart `cloudflared-xenagos` (ConfigMap has no checksum annotation).
+4. Folder last: `mkdir /data/guides/<g>`; `--refresh` writes sw.js, icons and manifest.
+
+**Building a trip from a new list** (in the pod, from `/app`):
+`python3 -m praga.page /data/trips/<g>-<trip>.json <list files…> --outdir /data/guides`.
+Exit 2 = refused because saved ticks or payments would be orphaned; `--force` overrides deliberately.
+PDF lists need `pdftotext` (poppler-utils, in the image).
+
+**Restore.** Fetch the newest `slot-*` from MinIO (Prague, or the Greece copy), `age -d` with the
+backup private key, extract to a scratch folder, diff against the PVC, then copy back with the server
+scaled to 0. Drills 18 Dec: Prague slot and Greece slot both equal the live PVC except files changed after them.
+
+**Off-site copy.** `backup-replication/minio-replication` mirrors the whole `app-backups` bucket, including
+`praga-guides/`, to Greece MinIO every hour. Checked 18 Dec: all 72 objects present in Greece, same names and
+sizes; newest arrived about 5 min after upload. Restore from the Greece copy: 161/161 files, data byte-identical.
+
+**Green (staging).** Namespace `xenagos-green`, Argo app `xenagos-green`, path `kubernetes/apps/xenagos-green`.
+Same server with `PRAGA_GREEN=1`: host `<guide>-green.xenagos.vip` (today only `stefanos-green`), a green bar on
+every page. Own tunnel `4493becb`, so green never restarts the live connectors. The whole host is behind
+Cloudflare Access (owner only), which is why green may use Turnstile's published test keys.
+Runs `ghcr.io/steficzko/praga-guides:main` on purpose (not digest-pinned): `green-updater` (every 5 min)
+deletes the pod when `:main` moves; deleting the pod, not patching the Deployment, keeps Argo selfHeal out of it.
+Data is a throwaway copy of live (`scripts/xenagos-green-refresh.sh`, reads live only); no backup label, no
+notify, no alerts. Flow: merge → green within 5 min → owner checks → digest bump to live as above.
+Tests and load runs go to green, never to live.
+
+**Rollback.** Revert the homelab image-bump PR (previous digest). Data rollback = restore above.
+
+## Consequences
+
+- Each deploy is a homelab PR; no hand edits on the PVC except trip builds and resets, done in the pod.
+- Single replica stays: the file state model does not scale out, only overlaps during rollout.
+- Tested 18 Dec (stress, chaos, offline, 2–3 users × phones): all nine findings fixed and re-tested.
