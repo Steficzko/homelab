@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: xenagos-green
+  namespace: argocd
+spec:
+  project: default
+  # GREEN = staging copy of the guide pages (owner 18 Dec): stefanos-green.xenagos.vip, newest build, copy of live data.
+  # Secrets (*.sops.yaml) are applied server-side by hand.
+  source:
+    repoURL: https://github.com/Steficzko/homelab.git
+    targetRevision: HEAD
+    path: kubernetes/apps/xenagos-green
+    directory:
+      recurse: true
+      exclude: '*.sops.yaml'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: xenagos-green
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
