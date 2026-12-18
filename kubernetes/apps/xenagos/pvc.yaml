@@ -1,5 +1,5 @@
 # Live guide state (real guest data: names, ages, phones, payments). Never in git.
-# Layout: /data/guides (pages + state/), /data/trips, /data/inbox — same as /mnt/devdata/PragaEL on dev-seat before 18 Dec.
+# Layout: /data/guides (pages + state/), /data/trips, /data/inbox — same layout as the app repo
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

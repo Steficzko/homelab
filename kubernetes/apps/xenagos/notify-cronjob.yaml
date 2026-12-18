@@ -37,7 +37,7 @@ spec:
                   d = "/data/guides/state"; f = d + "/_notify.jsonl"; s = f + ".sending"
                   if not os.path.exists(s):
                       if not (os.path.exists(f) and os.path.getsize(f)): sys.exit(0)
-                      import fcntl   # same lock the server takes per append (PragaEL #35): no line lands in the renamed file unseen
+                      import fcntl   # same lock the server takes per append (xenagos.vip #35): no line lands in the renamed file unseen
                       with open(f + ".lock", "a") as lk:
                           fcntl.flock(lk, fcntl.LOCK_EX); os.rename(f, s)
                   url = f"https://api.telegram.org/bot{os.environ['TG_TOKEN']}/sendMessage"
