@@ -46,9 +46,12 @@ The overlap is safe because every writer in the app takes a per-file `flock` (Pr
 Exit 2 = refused because saved ticks or payments would be orphaned; `--force` overrides deliberately.
 PDF lists need `pdftotext` (poppler-utils, in the image).
 
-**Restore.** Fetch the newest `slot-*` from MinIO (Prague, or the Greece copy), `age -d` with the
-backup private key, extract to a scratch folder, diff against the PVC, then copy back with the server
-scaled to 0. Drills 18 Dec: Prague slot and Greece slot both equal the live PVC except files changed after them.
+**Restore.** `AGE_KEY=<backup key> scripts/xenagos-restore.sh --ns xenagos|xenagos-green --from prague|greece [--slot …]`.
+Scaling to 0 alone does not hold: Argo selfHeal brings the replica back mid-copy. The script pauses the Argo app
+(`argocd.argoproj.io/skip-reconcile`), scales to 0, copies through a helper pod that mounts the PVC, keeps the old
+data as `/data/pre-restore-<time>/`, scales back and always un-pauses on exit. Drill 18 Dec on green from the
+Greece copy: 76 s end to end, about 60 s without server, Argo stayed paused. Earlier the same day: Prague slot and
+Greece slot both equal the live PVC except files changed after them.
 
 **Off-site copy.** `backup-replication/minio-replication` mirrors the whole `app-backups` bucket, including
 `praga-guides/`, to Greece MinIO every hour. Checked 18 Dec: all 72 objects present in Greece, same names and
@@ -63,6 +66,12 @@ deletes the pod when `:main` moves; deleting the pod, not patching the Deploymen
 Data is a throwaway copy of live (`scripts/xenagos-green-refresh.sh`, reads live only); no backup label, no
 notify, no alerts. Flow: merge → green within 5 min → owner checks → digest bump to live as above.
 Tests and load runs go to green, never to live.
+
+**Alerts beyond pod/cronjob/disk.** `XenagosSaveFailing` (Loki: any save or guest send answering 5xx for 5 min),
+`XenagosRolloutStuck` (replicas ≠ available for 10 min, e.g. refresh-pages failing while the old pod serves),
+`XenagosCloudflareRangesStale` (hourly `cf-ranges-check` compares the NetworkPolicy with cloudflare.com/ips-v4;
+Turnstile is fail-closed, so stale ranges would break guest look-ups silently). All critical → Telegram.
+Not yet drilled: losing a node (only restarts were); backup and notify jobs follow the server pod's node.
 
 **Rollback.** Revert the homelab image-bump PR (previous digest). Data rollback = restore above.
 

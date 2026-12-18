@@ -30,6 +30,20 @@ spec:
           for: 5m
           labels: { severity: warning }
           annotations: { summary: "Guest suggestions not reaching Telegram for 30+ min (praga-notify)" }
+        # A rollout that never finishes (e.g. the refresh-pages init step failing) leaves the OLD pod serving and
+        # every other alert green. Stock KubeDeploymentRolloutStuck is a 12h-digest warning: too slow here.
+        - alert: XenagosRolloutStuck
+          expr: kube_deployment_status_replicas{namespace="xenagos"} != kube_deployment_status_replicas_available{namespace="xenagos"}
+          for: 10m
+          labels: { severity: critical }
+          annotations: { summary: "Xenagos {{ $labels.deployment }} rollout not finished after 10 min (old version still serving?)" }
+        # Turnstile is fail-closed: if Cloudflare adds ranges that the praga-guides NetworkPolicy lacks, guest
+        # look-ups fail silently. cf-ranges-check compares the policy with cloudflare.com/ips-v4 every hour.
+        - alert: XenagosCloudflareRangesStale
+          expr: time() - kube_cronjob_status_last_successful_time{namespace="xenagos",cronjob="cf-ranges-check"} > 10800
+          for: 10m
+          labels: { severity: critical }
+          annotations: { summary: "Cloudflare IP ranges differ from the xenagos NetworkPolicy (or the check fails): guest robot check may break. Logs: kubectl -n xenagos logs job/<latest cf-ranges-check>" }
         - alert: XenagosDiskLow
           expr: kubelet_volume_stats_available_bytes{namespace="xenagos",persistentvolumeclaim="praga-data"} / kubelet_volume_stats_capacity_bytes{namespace="xenagos",persistentvolumeclaim="praga-data"} < 0.2
           for: 10m

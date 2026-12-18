@@ -1,0 +1,57 @@
+# Hourly: the Cloudflare ranges in the praga-guides NetworkPolicy (egress to Turnstile) must equal
+# https://www.cloudflare.com/ips-v4. Any difference = job fails = XenagosCloudflareRangesStale.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: cf-ranges-check, namespace: xenagos }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: cf-ranges-check, namespace: xenagos }
+rules:
+  - { apiGroups: [networking.k8s.io], resources: [networkpolicies], resourceNames: [praga-guides], verbs: [get] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: cf-ranges-check, namespace: xenagos }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: cf-ranges-check }
+subjects: [{ kind: ServiceAccount, name: cf-ranges-check, namespace: xenagos }]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: cf-ranges-check, namespace: xenagos }
+spec:
+  schedule: "17 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 120
+      template:
+        metadata: { labels: { app: cf-ranges-check } }
+        spec:
+          serviceAccountName: cf-ranges-check
+          restartPolicy: Never
+          imagePullSecrets: [{ name: ghcr-pull }]
+          securityContext: { runAsUser: 10001, runAsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+          containers:
+            - name: check
+              image: ghcr.io/steficzko/praga-guides:sha-7bb7a0adaaf43ee5202b9905c239b8b1b2119416@sha256:f1fb1d5b1cdad98415e65bead8b7a794a25e7f7cd8ffbad0d3db432f7d07dd9b
+              command: [python3, -c]
+              args:
+                - |
+                  import json, ssl, sys, urllib.request as u
+                  want = set(u.urlopen(u.Request("https://www.cloudflare.com/ips-v4", headers={"User-Agent": "cf-ranges-check"}), timeout=20).read().decode().split())
+                  sa = "/var/run/secrets/kubernetes.io/serviceaccount/"
+                  r = u.Request("https://kubernetes.default.svc/apis/networking.k8s.io/v1/namespaces/xenagos/networkpolicies/praga-guides",
+                                headers={"Authorization": "Bearer " + open(sa + "token").read()})
+                  np = json.load(u.urlopen(r, context=ssl.create_default_context(cafile=sa + "ca.crt"), timeout=20))
+                  have = {b["ipBlock"]["cidr"] for e in np["spec"]["egress"] for b in e.get("to", []) if "ipBlock" in b}
+                  if len(want) < 10:
+                      sys.exit(f"cloudflare list looks wrong: {sorted(want)}")
+                  if want != have:
+                      sys.exit(f"DRIFT add to networkpolicy: {sorted(want - have)} remove: {sorted(have - want)}")
+                  print(f"ok: {len(want)} ranges match")
+              resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 96Mi } }
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
