@@ -1,0 +1,59 @@
+# xenagos-guides tunnel d02e5755, locally-managed (named hosts only, NO wildcard — owner 17 Dec).
+# Same tunnel the dev-seat connector used, so DNS CNAMEs and the per-guide Access apps on /app are unchanged.
+# New guide = add a hostname here + `cloudflared tunnel route dns` + Access app (see PragaEL ops/add-guide.sh).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloudflared-xenagos-config
+  namespace: xenagos
+data:
+  config.yaml: |
+    tunnel: d02e5755-acc2-4cbf-907f-bd6ff1f2e1db
+    credentials-file: /etc/cloudflared/creds/credentials.json
+    ingress:
+      - { hostname: stefanos.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
+      - { hostname: marianna.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
+      - { hostname: kostas.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
+      - { hostname: bubulina.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
+      - { hostname: paris.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
+      - { hostname: panikos.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
+      - { hostname: dimitris.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
+      - { hostname: vaclav.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
+      - { hostname: leos.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
+      - service: http_status:404
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudflared-xenagos
+  namespace: xenagos
+spec:
+  replicas: 0   # CUTOVER: 0 until data is copied; then 2 (HA, both connect the same tunnel)
+  selector:
+    matchLabels: { app: cloudflared-xenagos }
+  template:
+    metadata:
+      labels: { app: cloudflared-xenagos }
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: { matchLabels: { app: cloudflared-xenagos } }
+      securityContext: { runAsNonRoot: true, runAsUser: 65532, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: cloudflared
+          image: cloudflare/cloudflared:2026.12.1@sha256:f982e967f083fdb1c6da08954f21e839e117c269f914ec84bfb364f944788cc7
+          args: [tunnel, --no-autoupdate, --config, /etc/cloudflared/config.yaml, --edge-ip-version, "4", run]
+          volumeMounts:
+            - { name: config, mountPath: /etc/cloudflared }
+            - { name: creds, mountPath: /etc/cloudflared/creds }
+          resources:
+            requests: { memory: 64Mi, cpu: 10m }
+            limits: { memory: 128Mi, cpu: 200m }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+      volumes:
+        - name: config
+          configMap: { name: cloudflared-xenagos-config }
+        - name: creds
+          secret: { secretName: cloudflared-xenagos-creds }

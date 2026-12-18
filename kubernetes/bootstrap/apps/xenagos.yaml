@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: xenagos
+  namespace: argocd
+spec:
+  project: default
+  # Xenagos guide pages *.xenagos.vip (code: Steficzko/PragaEL). Moved off dev-seat 18 Dec.
+  # Secrets (*.sops.yaml) are applied server-side by hand.
+  source:
+    repoURL: https://github.com/Steficzko/homelab.git
+    targetRevision: HEAD
+    path: kubernetes/apps/xenagos
+    directory:
+      recurse: true
+      exclude: '*.sops.yaml'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: xenagos
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
