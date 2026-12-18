@@ -1,0 +1,68 @@
+# Every 5 min: if ghcr :main points at a newer build than the running green pod, delete the pod (it re-pulls :main).
+# Deleting the pod (not patching the Deployment) keeps Argo selfHeal out of it.
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: green-updater, namespace: xenagos-green }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: green-updater, namespace: xenagos-green }
+rules:
+  - { apiGroups: [""], resources: [pods], verbs: [list, delete] }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: green-updater, namespace: xenagos-green }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: Role, name: green-updater }
+subjects: [{ kind: ServiceAccount, name: green-updater, namespace: xenagos-green }]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: green-updater, namespace: xenagos-green }
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 120
+      template:
+        metadata: { labels: { app: green-updater } }
+        spec:
+          serviceAccountName: green-updater
+          restartPolicy: Never
+          imagePullSecrets: [{ name: ghcr-pull }]
+          securityContext: { runAsUser: 10001, runAsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+          containers:
+            - name: updater
+              image: ghcr.io/steficzko/praga-guides:main
+              imagePullPolicy: IfNotPresent
+              command: [python3, -c]
+              args:
+                - |
+                  import base64, json, ssl, urllib.request as u
+                  R, NS = "steficzko/praga-guides", "xenagos-green"
+                  auth = json.load(open("/ghcr/.dockerconfigjson"))["auths"]["ghcr.io"]
+                  basic = auth.get("auth") or base64.b64encode(f'{auth["username"]}:{auth["password"]}'.encode()).decode()
+                  tok = json.load(u.urlopen(u.Request(f"https://ghcr.io/token?scope=repository:{R}:pull", headers={"Authorization": "Basic " + basic}), timeout=20))["token"]
+                  acc = "application/vnd.oci.image.index.v1+json,application/vnd.docker.distribution.manifest.list.v2+json,application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.v2+json"
+                  r = u.urlopen(u.Request(f"https://ghcr.io/v2/{R}/manifests/main", method="HEAD", headers={"Authorization": "Bearer " + tok, "Accept": acc}), timeout=20)
+                  want = r.headers["Docker-Content-Digest"]
+                  sa = "/var/run/secrets/kubernetes.io/serviceaccount/"
+                  ctx = ssl.create_default_context(cafile=sa + "ca.crt"); h = {"Authorization": "Bearer " + open(sa + "token").read()}
+                  api = f"https://kubernetes.default.svc/api/v1/namespaces/{NS}/pods"
+                  pods = json.load(u.urlopen(u.Request(api + "?labelSelector=app%3Dpraga-guides", headers=h), context=ctx, timeout=20))["items"]
+                  for p in pods:
+                      have = [c.get("imageID", "") for c in p.get("status", {}).get("containerStatuses", []) if c["name"] == "praga"]
+                      if have and have[0] and not have[0].endswith(want):
+                          u.urlopen(u.Request(api + "/" + p["metadata"]["name"], method="DELETE", headers=h), context=ctx, timeout=20)
+                          print("new build", want, "-> restarted", p["metadata"]["name"])
+                      else:
+                          print("up to date", want)
+              volumeMounts: [{ name: ghcr, mountPath: /ghcr, readOnly: true }]
+              resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 96Mi } }
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumes:
+            - { name: ghcr, secret: { secretName: ghcr-pull } }

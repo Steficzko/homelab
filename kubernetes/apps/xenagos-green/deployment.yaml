@@ -1,0 +1,51 @@
+# Same server as xenagos/praga-guides, plus PRAGA_GREEN=1 (hosts <guide>-green.*, green bar on every page).
+# Image :main = newest build; green-updater deletes the pod when :main moves, so it re-pulls.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: praga-guides, namespace: xenagos-green }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: praga-guides } }
+  template:
+    metadata: { labels: { app: praga-guides } }
+    spec:
+      imagePullSecrets: [{ name: ghcr-pull }]
+      securityContext: { runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      initContainers:
+        - name: refresh-pages
+          image: ghcr.io/steficzko/praga-guides:main
+          imagePullPolicy: Always
+          command: [sh, -c, 'cd /app && ls /data/guides/*/*.html >/dev/null 2>&1 || exit 0; python3 -m praga.page --refresh /data/guides/*/*.html']
+          volumeMounts: [{ name: data, mountPath: /data }, { name: tmp, mountPath: /tmp }]
+          resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+      containers:
+        - name: praga
+          image: ghcr.io/steficzko/praga-guides:main
+          imagePullPolicy: Always
+          ports: [{ name: http, containerPort: 8900 }]
+          env:
+            - { name: PRAGA_GREEN, value: "1" }
+            - { name: PRAGA_DOMAIN, value: xenagos.vip }
+            # pod network (its tunnel) + 127.0.0.1 (kubectl port-forward test runs) + node IPs (kubelet probes)
+            - { name: PRAGA_ALLOW, value: "10.42.0.0/16,127.0.0.1/32,192.168.1.201/32,192.168.1.202/32,192.168.1.203/32,192.168.1.204/32,192.168.1.205/32" }
+            # Cloudflare's published Turnstile TEST keys (always pass): the whole green host is behind Access, so tests can log in
+            - { name: PRAGA_TURNSTILE_SITE, value: 1x00000000000000000000AA }
+            - { name: PRAGA_TURNSTILE_SECRET, value: 1x0000000000000000000000000000000AA }
+          volumeMounts: [{ name: data, mountPath: /data }, { name: tmp, mountPath: /tmp }]
+          readinessProbe:
+            httpGet: { path: /, port: http, httpHeaders: [{ name: Host, value: stefanos-green.xenagos.vip }] }
+            periodSeconds: 10
+          resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+      volumes:
+        - { name: data, persistentVolumeClaim: { claimName: praga-data } }
+        - { name: tmp, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: praga-guides, namespace: xenagos-green }
+spec:
+  selector: { app: praga-guides }
+  ports: [{ name: http, port: 8900, targetPort: http }]

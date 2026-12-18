@@ -1,0 +1,15 @@
+# GREEN = staging for the guide pages (owner 18 Dec): a COPY of the live data running the newest build (:main).
+# Only stefanos-green.xenagos.vip, whole host behind Cloudflare Access (owner only). Own tunnel: nothing here touches xenagos.
+# Fresh copy of live data: scripts/xenagos-green-refresh.sh. Saves here are thrown away at the next refresh.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: xenagos-green
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: praga-data, namespace: xenagos-green }   # no backup label on purpose: it is a throwaway copy
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources: { requests: { storage: 2Gi } }
