@@ -28,7 +28,7 @@ spec:
           securityContext: { runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
           containers:
             - name: notify
-              image: ghcr.io/steficzko/praga-guides:sha-29d0d7c7e2d821d1726ef6c94cb48984474792aa@sha256:eecf0741661079106ae7e1c835752f4f61f27b0571344dda4bf54df06c5baa91
+              image: ghcr.io/steficzko/praga-guides:sha-58f97422e7aca165c975b23ab06e2bad0e08fb53@sha256:6ebb4b5e6074a4082d86ee72956ef95941138f75cbf58041d50bb3c16573a57a
               envFrom: [{ secretRef: { name: praga-telegram } }]   # TG_TOKEN TG_CHAT
               command: [python3, -c]
               args:
