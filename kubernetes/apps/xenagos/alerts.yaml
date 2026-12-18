@@ -11,12 +11,12 @@ spec:
     - name: xenagos
       rules:
         - alert: XenagosServerDown
-          expr: (kube_deployment_status_replicas_available{namespace="xenagos",deployment="praga-guides"} or vector(0)) < 1
+          expr: kube_deployment_status_replicas_available{namespace="xenagos",deployment="praga-guides"} < 1 or absent(kube_deployment_status_replicas_available{namespace="xenagos",deployment="praga-guides"})
           for: 3m
           labels: { severity: critical }
           annotations: { summary: "Xenagos guide server down: *.xenagos.vip not served" }
         - alert: XenagosTunnelDown
-          expr: (kube_deployment_status_replicas_available{namespace="xenagos",deployment="cloudflared-xenagos"} or vector(0)) < 1
+          expr: kube_deployment_status_replicas_available{namespace="xenagos",deployment="cloudflared-xenagos"} < 1 or absent(kube_deployment_status_replicas_available{namespace="xenagos",deployment="cloudflared-xenagos"})
           for: 3m
           labels: { severity: critical }
           annotations: { summary: "Xenagos tunnel down: no cloudflared-xenagos connector" }
