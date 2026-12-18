@@ -1,0 +1,57 @@
+# Every 20 min: tar guides/ trips/ inbox/ -> age-encrypt -> MinIO app-backups/praga-guides (same keys and layout
+# as the dev-seat praga-backup.timer it replaces): slot-HHMM (24h ring) + day-<Mon> (7d) at midnight. Size-verified.
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: praga-backup, namespace: xenagos }
+spec:
+  schedule: "*/20 * * * *"
+  timeZone: Europe/Prague
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 600
+      template:
+        metadata: { labels: { app: praga-backup } }
+        spec:
+          restartPolicy: Never
+          imagePullSecrets: [{ name: ghcr-pull }]
+          # RWO volume: must land on the node that has praga-data attached.
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector: { matchLabels: { app: praga-guides } }
+                  topologyKey: kubernetes.io/hostname
+          securityContext: { runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+          containers:
+            - name: backup
+              image: ghcr.io/steficzko/praga-guides:sha-1c5c0e07f34fa556b9ed2da96e20498db65ee894@sha256:3b6a8e45302ca9017cd3f22d549089fb1602bccad99616e151a520d0c645cf3a
+              envFrom: [{ secretRef: { name: praga-backup } }]   # S3_ENDPOINT S3_BUCKET S3_PREFIX S3_KEY S3_SECRET AGE_RECIPIENT
+              command: ["/bin/bash", "-ceu"]
+              args:
+                - |
+                  umask 077; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+                  find /data/guides/state -name '*.before-reset-*' -mtime +30 -delete 2>/dev/null || true
+                  tar czf "$T/s.tgz" -C /data guides trips inbox
+                  tar tzf "$T/s.tgz" >/dev/null
+                  age -r "$AGE_RECIPIENT" -o "$T/s.age" "$T/s.tgz"
+                  size=$(stat -c%s "$T/s.age")
+                  put() { u="$S3_ENDPOINT/$S3_BUCKET/$S3_PREFIX/$1"
+                    printf 'user = "%s:%s"\n' "$S3_KEY" "$S3_SECRET" | curl -sf -m 60 -K - -X PUT --aws-sigv4 "aws:amz:us-east-1:s3" --upload-file "$T/s.age" "$u" >/dev/null
+                    got=$(printf 'user = "%s:%s"\n' "$S3_KEY" "$S3_SECRET" | curl -sf -m 30 -K - -I --aws-sigv4 "aws:amz:us-east-1:s3" "$u" | tr -d '\r' | awk 'tolower($1)=="content-length:"{print $2}')
+                    [ "$got" = "$size" ] || { echo "upload check failed $1" >&2; exit 1; }; }
+                  put "slot-$(date +%H%M).tar.age"
+                  [ "$(date +%H)" = 00 ] && [ "$(date +%M)" -lt 20 ] && put "day-$(date +%a).tar.age"
+                  echo "backup ok $(date +%F_%H%M) $size bytes"
+              volumeMounts:
+                - { name: data, mountPath: /data, readOnly: true }
+                - { name: tmp, mountPath: /tmp }
+              resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 128Mi } }
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumes:
+            - name: data
+              persistentVolumeClaim: { claimName: praga-data }
+            - name: tmp
+              emptyDir: {}
