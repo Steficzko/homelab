@@ -1,0 +1,43 @@
+# xenagos.vip + www: static guest front page (PragaEL site/, noindex). Stateless, no login (owner 18 Dec).
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: praga-site, namespace: xenagos }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: praga-site } }
+  template:
+    metadata: { labels: { app: praga-site } }
+    spec:
+      imagePullSecrets: [{ name: ghcr-pull }]
+      securityContext: { runAsUser: 10001, runAsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: site
+          image: ghcr.io/steficzko/praga-guides:sha-ba433e24495a6f73b696f01d3317ce8762e49088@sha256:99c06f43d11a37c57e816d9e96151a5e428176b1c37a834cc5921e5270115ff7
+          command: [python3, -m, praga.serve, --dir, /tmp/empty, --site, /app/site, --host, 0.0.0.0, --port, "8901"]
+          ports: [{ name: http, containerPort: 8901 }]
+          env:
+            - { name: PRAGA_DOMAIN, value: xenagos.vip }
+            - { name: PRAGA_ALLOW, value: "10.42.0.0/16" }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+          readinessProbe: { tcpSocket: { port: http }, periodSeconds: 10 }
+          livenessProbe: { tcpSocket: { port: http }, periodSeconds: 30, failureThreshold: 4 }
+          resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 128Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+      volumes: [{ name: tmp, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: praga-site, namespace: xenagos }
+spec:
+  selector: { app: praga-site }
+  ports: [{ name: http, port: 8901, targetPort: http }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: praga-site, namespace: xenagos }
+spec:
+  podSelector: { matchLabels: { app: praga-site } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: cloudflared-xenagos } } }]
+      ports: [{ port: 8901 }]
