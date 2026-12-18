@@ -33,7 +33,7 @@ spec:
               args:
                 - |
                   umask 077; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-                  find /data/guides/state -name '*.before-reset-*' -mtime +30 -delete 2>/dev/null || true
+                  find /data/guides/state -name '*.before-reset-*' -mtime +30 -delete
                   tar czf "$T/s.tgz" -C /data guides trips inbox
                   tar tzf "$T/s.tgz" >/dev/null
                   age -r "$AGE_RECIPIENT" -o "$T/s.age" "$T/s.tgz"
@@ -46,7 +46,7 @@ spec:
                   [ "$(date +%H)" = 00 ] && [ "$(date +%M)" -lt 20 ] && put "day-$(date +%a).tar.age"
                   echo "backup ok $(date +%F_%H%M) $size bytes"
               volumeMounts:
-                - { name: data, mountPath: /data, readOnly: true }
+                - { name: data, mountPath: /data }   # rw: the 30-day purge of *.before-reset-* needs it
                 - { name: tmp, mountPath: /tmp }
               resources: { requests: { cpu: 10m, memory: 32Mi }, limits: { memory: 128Mi } }
               securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
