@@ -1,5 +1,6 @@
 # Xenagos guide server (*.xenagos.vip). Moved off dev-seat 18 Dec (owner: everything on k3s).
-# ONE replica only: in-process lock + file state. Recreate so two never write at once.
+# ONE replica, file state. Every writer takes a per-file flock (PragaEL #35), so during a rollout the new pod
+# may overlap the old one for a few seconds: RollingUpdate with surge 1 = no downtime. Same node (RWO) via podAffinity.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -7,7 +8,7 @@ metadata:
   namespace: xenagos
 spec:
   replicas: 1
-  strategy: { type: Recreate }
+  strategy: { type: RollingUpdate, rollingUpdate: { maxSurge: 1, maxUnavailable: 0 } }
   selector:
     matchLabels: { app: praga-guides }
   template:
@@ -15,6 +16,11 @@ spec:
       labels: { app: praga-guides }
     spec:
       imagePullSecrets: [{ name: ghcr-pull }]
+      affinity:   # RWO volume: the surge pod must start on the node that has praga-data attached
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector: { matchLabels: { app: praga-guides } }
+              topologyKey: kubernetes.io/hostname
       securityContext:
         runAsUser: 10001
         runAsGroup: 10001
