@@ -1,5 +1,5 @@
 # Guest suggestions -> owner's Telegram (replaces dev-seat praga-watch.sh lines 31-39).
-# Server appends to state/_notify.jsonl; we rename it to .sending (server opens a fresh file), send each line's
+# Server appends to state/_notify.jsonl under _notify.jsonl.lock; we rename it to .sending under the same flock, send each line's
 # "text" prefixed "🛎 ", delete on full success, keep .sending on any failure and retry next run (no lost lines).
 # Lines carry room + hotel only, no names. Health/backup/disk alerts: alerts.yaml (Prometheus -> Alertmanager -> Telegram).
 apiVersion: batch/v1
@@ -37,7 +37,9 @@ spec:
                   d = "/data/guides/state"; f = d + "/_notify.jsonl"; s = f + ".sending"
                   if not os.path.exists(s):
                       if not (os.path.exists(f) and os.path.getsize(f)): sys.exit(0)
-                      os.rename(f, s)
+                      import fcntl   # same lock the server takes per append (PragaEL #35): no line lands in the renamed file unseen
+                      with open(f + ".lock", "a") as lk:
+                          fcntl.flock(lk, fcntl.LOCK_EX); os.rename(f, s)
                   url = f"https://api.telegram.org/bot{os.environ['TG_TOKEN']}/sendMessage"
                   lines = [l for l in open(s, encoding="utf-8") if l.strip()]
                   for i, l in enumerate(lines):
