@@ -1,6 +1,6 @@
 # xenagos-guides tunnel d02e5755, locally-managed (named hosts only, NO wildcard — owner 17 Dec).
 # Same tunnel the dev-seat connector used, so DNS CNAMEs and the per-guide Access apps on /app are unchanged.
-# New guide = add a hostname here + `cloudflared tunnel route dns` + Access app (see PragaEL ops/add-guide.sh).
+# New guide = add a hostname here + `cloudflared tunnel route dns` + Access app (see xenagos.vip ops/add-guide.sh).
 apiVersion: v1
 kind: ConfigMap
 metadata:

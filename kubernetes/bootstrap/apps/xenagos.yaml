@@ -5,7 +5,7 @@ metadata:
   namespace: argocd
 spec:
   project: default
-  # Xenagos guide pages *.xenagos.vip (code: Steficzko/PragaEL). Moved off dev-seat 18 Dec.
+  # Xenagos guide pages *.xenagos.vip (code: Steficzko/xenagos.vip). Moved off dev-seat 18 Dec.
   # Secrets (*.sops.yaml) are applied server-side by hand.
   source:
     repoURL: https://github.com/Steficzko/homelab.git

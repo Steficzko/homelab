@@ -2,11 +2,11 @@
 
 - Status: Accepted (live 2026-12-18 03:18 Prague)
 - Owner order: everything on k3s, deployed from Argo-synced git
-- Related: PragaEL ADR-0015 (app side), Plane APPS-57..65
+- Related: xenagos.vip ADR-0015 (app side), Plane APPS-57..65
 
 ## Context
 
-*.xenagos.vip (the PragaEL `praga` app: guide pages, guest room finder) ran outside the cluster,
+*.xenagos.vip (the xenagos.vip `praga` app: guide pages, guest room finder) ran outside the cluster,
 deployed by hand copies. Code on disk matched no git commit, and a chaos test wrote to live guide state. Real groups use it daily until mid-January 2027.
 
 ## Decision
@@ -24,15 +24,15 @@ Everything runs in namespace `xenagos`, Argo app `xenagos`, path `kubernetes/app
 | NetworkPolicies | praga-guides/site reachable only from cloudflared-xenagos; egress only DNS + Cloudflare (Turnstile) / Telegram / MinIO 192.168.1.100:9100 per pod role. |
 | Secrets (SOPS, applied server-side by hand) | `praga-turnstile`, `cloudflared-xenagos-creds`, `praga-backup`, `praga-telegram`, `ghcr-pull`. |
 
-Image `ghcr.io/steficzko/praga-guides:sha-<commit>@sha256:<digest>` is built by PragaEL CI on
+Image `ghcr.io/steficzko/praga-guides:sha-<commit>@sha256:<digest>` is built by xenagos.vip CI on
 GitHub-hosted runners (tests first, node + age installed) on every push to main.
 
 ## Operations
 
-**Rollout (zero downtime).** Merge in PragaEL → CI pushes the image → bump the digest in the four
+**Rollout (zero downtime).** Merge in xenagos.vip → CI pushes the image → bump the digest in the four
 manifests that pin it (deployment, site, backup-cronjob, notify-cronjob) → PR + merge in homelab → Argo
 syncs. Strategy RollingUpdate maxSurge 1 / maxUnavailable 0 with required same-node podAffinity (RWO PVC).
-The overlap is safe because every writer in the app takes a per-file `flock` (PragaEL #35). Verified
+The overlap is safe because every writer in the app takes a per-file `flock` (xenagos.vip #35). Verified
 18 Dec: restart under 0.2 s polling from Greece, 207 OK / 0 failed.
 
 **Adding a guide (order matters; serve.py only checks the Access header is present).**

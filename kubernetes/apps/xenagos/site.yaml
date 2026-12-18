@@ -1,4 +1,4 @@
-# xenagos.vip + www: static guest front page (PragaEL site/, noindex). Stateless, no login (owner 18 Dec).
+# xenagos.vip + www: static guest front page (xenagos.vip site/, noindex). Stateless, no login (owner 18 Dec).
 apiVersion: apps/v1
 kind: Deployment
 metadata: { name: praga-site, namespace: xenagos }

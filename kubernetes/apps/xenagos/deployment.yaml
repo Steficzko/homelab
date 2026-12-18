@@ -1,5 +1,5 @@
 # Xenagos guide server (*.xenagos.vip). Moved off dev-seat 18 Dec (owner: everything on k3s).
-# ONE replica, file state. Every writer takes a per-file flock (PragaEL #35), so during a rollout the new pod
+# ONE replica, file state. Every writer takes a per-file flock (xenagos.vip #35), so during a rollout the new pod
 # may overlap the old one for a few seconds: RollingUpdate with surge 1 = no downtime. Same node (RWO) via podAffinity.
 apiVersion: apps/v1
 kind: Deployment

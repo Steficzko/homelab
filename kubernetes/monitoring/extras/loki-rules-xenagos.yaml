@@ -1,6 +1,6 @@
-# Xenagos saves failing while every pod/cronjob/disk alert stays green (PragaEL blind-spot pass 18 Dec).
+# Xenagos saves failing while every pod/cronjob/disk alert stays green (xenagos.vip blind-spot pass 18 Dec).
 # The server logs one JSON line per save and guest request: {"m": "POST", "r": "api"|"guest:…", "c": <status>, "why": …}.
-# A failed save answers 503 "save failed" (PragaEL #65); the phone keeps the change queued and retries.
+# A failed save answers 503 "save failed" (xenagos.vip #65); the phone keeps the change queued and retries.
 # Expression run against Loki before this file was written (570 POSTs / 24h, all 200).
 apiVersion: v1
 kind: ConfigMap
