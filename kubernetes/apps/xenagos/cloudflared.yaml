@@ -20,6 +20,7 @@ data:
       - { hostname: dimitris.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
       - { hostname: vaclav.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
       - { hostname: leos.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
+      - { hostname: monika.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
       - service: http_status:404
 ---
 apiVersion: apps/v1
