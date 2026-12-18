@@ -20,7 +20,7 @@ Everything runs in namespace `xenagos`, Argo app `xenagos`, path `kubernetes/app
 | `cloudflared-xenagos` | Same locally-managed tunnel `d02e5755` as before; named hosts only, no wildcard (ConfigMap). 2 replicas spread across nodes (DoNotSchedule). |
 | `praga-backup` CronJob | Every 20 min: tar guides/ trips/ inbox/ → age → MinIO `app-backups/praga-guides/slot-HHMM` (24 h ring) + `day-<Mon>` (7 d); size-verified; purges `*.before-reset-*` older than 30 d. |
 | `praga-notify` CronJob | Every 5 min: `_notify.jsonl` → owner Telegram, prefixed 🛎. Renames to `.sending` **under `flock _notify.jsonl.lock`** (the server appends under the same lock). Keeps unsent lines on failure. |
-| `xenagos-alerts` PrometheusRule | Server down, tunnel down, backup > 45 min, notify failing 30 min, PVC < 20 % free → Alertmanager → Telegram. |
+| `xenagos-alerts` PrometheusRule | Server down, tunnel down, backup > 45 min, notify failing 30 min, PVC < 20 % free, rollout stuck 10 min, Cloudflare ranges stale; plus Loki rule `XenagosSaveFailing` (see Operations) → Alertmanager → Telegram. Outside check: `xenagos-probe` container on Greece Unraid polls a guide host and the apex every 60 s, Telegram after 3 misses (not in git: Greece is not Argo-managed). |
 | NetworkPolicies | praga-guides/site reachable only from cloudflared-xenagos; egress only DNS + Cloudflare (Turnstile) / Telegram / MinIO 192.168.1.100:9100 per pod role. |
 | Secrets (SOPS, applied server-side by hand) | `praga-turnstile`, `cloudflared-xenagos-creds`, `praga-backup`, `praga-telegram`, `ghcr-pull`. |
 
