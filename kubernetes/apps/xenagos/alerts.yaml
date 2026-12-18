@@ -1,0 +1,37 @@
+# Xenagos health -> Alertmanager -> owner's Telegram (replaces dev-seat praga-watch.sh health/backup/disk checks).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: xenagos-alerts
+  namespace: xenagos
+  labels:
+    release: kube-prometheus-stack   # required by the Prometheus ruleSelector
+spec:
+  groups:
+    - name: xenagos
+      rules:
+        - alert: XenagosServerDown
+          expr: (kube_deployment_status_replicas_available{namespace="xenagos",deployment="praga-guides"} or vector(0)) < 1
+          for: 3m
+          labels: { severity: critical }
+          annotations: { summary: "Xenagos guide server down: *.xenagos.vip not served" }
+        - alert: XenagosTunnelDown
+          expr: (kube_deployment_status_replicas_available{namespace="xenagos",deployment="cloudflared-xenagos"} or vector(0)) < 1
+          for: 3m
+          labels: { severity: critical }
+          annotations: { summary: "Xenagos tunnel down: no cloudflared-xenagos connector" }
+        - alert: XenagosBackupStale
+          expr: time() - kube_cronjob_status_last_successful_time{namespace="xenagos",cronjob="praga-backup"} > 2700
+          for: 5m
+          labels: { severity: critical }
+          annotations: { summary: "Xenagos guide backup older than 45 min (praga-backup CronJob)" }
+        - alert: XenagosNotifyFailing
+          expr: time() - kube_cronjob_status_last_successful_time{namespace="xenagos",cronjob="praga-notify"} > 1800
+          for: 5m
+          labels: { severity: warning }
+          annotations: { summary: "Guest suggestions not reaching Telegram for 30+ min (praga-notify)" }
+        - alert: XenagosDiskLow
+          expr: kubelet_volume_stats_available_bytes{namespace="xenagos",persistentvolumeclaim="praga-data"} / kubelet_volume_stats_capacity_bytes{namespace="xenagos",persistentvolumeclaim="praga-data"} < 0.2
+          for: 10m
+          labels: { severity: warning }
+          annotations: { summary: "Xenagos data volume under 20% free" }
