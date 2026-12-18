@@ -34,7 +34,8 @@ spec:
                 - |
                   umask 077; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
                   find /data/guides/state -name '*.before-reset-*' -mtime +30 -delete
-                  tar czf "$T/s.tgz" -C /data guides trips inbox
+                  rc=0; tar czf "$T/s.tgz" -C /data guides trips inbox || rc=$?
+                  [ "$rc" -le 1 ] || { echo "archive failed ($rc)" >&2; exit 1; }   # 1 = a tick landed mid-read: archive is still good
                   tar tzf "$T/s.tgz" >/dev/null
                   age -r "$AGE_RECIPIENT" -o "$T/s.age" "$T/s.tgz"
                   size=$(stat -c%s "$T/s.age")
