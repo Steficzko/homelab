@@ -47,8 +47,6 @@ spec:
               valueFrom: { secretKeyRef: { name: praga-turnstile, key: site, optional: true } }
             - name: PRAGA_TURNSTILE_SECRET
               valueFrom: { secretKeyRef: { name: praga-turnstile, key: secret, optional: true } }
-            - name: PRAGA_TG_GUIDE_BOT_TOKEN   # @Xenagos_bot, per-guide notices (GUIDE-17); separate from the alerts bot
-              valueFrom: { secretKeyRef: { name: praga-telegram-guides, key: PRAGA_TG_GUIDE_BOT_TOKEN, optional: true } }
           volumeMounts: [{ name: data, mountPath: /data }, { name: tmp, mountPath: /tmp }]
           # HTTP on the guest front page (static, no data): a hung handler fails these, an open socket alone does not.
           readinessProbe:
