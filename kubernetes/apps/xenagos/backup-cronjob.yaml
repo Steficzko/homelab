@@ -27,7 +27,7 @@ spec:
           securityContext: { runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
           containers:
             - name: backup
-              image: ghcr.io/steficzko/praga-guides:sha-4973bd8d9d5bd9aea961265eb12e2322767df96d@sha256:180a437f0f6d9f8020b80dd943eafdb36b92cf988e0813bd4f765ec23b73a9db
+              image: ghcr.io/steficzko/praga-guides:sha-d9c98b276a8eb5d1e1f303174e9c9a74cea58cef@sha256:489a5cab687050fe2d7692cfdd337a49550e251545cda4bd008e22139992187f
               envFrom: [{ secretRef: { name: praga-backup } }]   # S3_ENDPOINT S3_BUCKET S3_PREFIX S3_KEY S3_SECRET AGE_RECIPIENT
               command: ["/bin/bash", "-ceu"]
               args:
