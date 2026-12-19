@@ -26,7 +26,7 @@ spec:
           # v1.106.3: post-incident rebuild (2026-10-21 supply-chain attack), new signing key, eMudhra root removed.
           # Digest verified 2026-10-24: cosign verify --key <litellm commit e82a3c6>/cosign.pub
           # (pub sha256 e3fe3e08...). Verify the next bump the same way before pinning.
-          image: ghcr.io/berriai/litellm:1.114.0@sha256:083269b7619034e75be8fbbd04aa05abadcdd509cc48b786338bd81bf5754ab4
+          image: ghcr.io/berriai/litellm:1.114.2@sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3
           args:
             - --config
             - /app/config.yaml
