@@ -1,7 +1,6 @@
-# Guest suggestions -> owner's Telegram (replaces dev-seat praga-watch.sh lines 31-39).
-# Server appends to state/_notify.jsonl under _notify.jsonl.lock; we rename it to .sending under the same flock, send each line's
-# "text" prefixed "🛎 ", delete on full success, keep .sending on any failure and retry next run (no lost lines).
-# Lines carry room + hotel only, no names. Health/backup/disk alerts: alerts.yaml (Prometheus -> Alertmanager -> Telegram).
+# Telegram per guide (GUIDE-17, praga/tg.py): every 5 min link the chats that sent /start <code> to @Xenagos_bot, then send
+# each queued event (state/_notify.jsonl) to its own guide's chat only; a guide with no linked chat gets nothing.
+# Security (ops) alerts also go to the owner via the alerts bot (praga-telegram). Never run on green. Health/backup/disk alerts: alerts.yaml (Prometheus -> Alertmanager -> Telegram).
 apiVersion: batch/v1
 kind: CronJob
 metadata: { name: praga-notify, namespace: xenagos }
@@ -30,31 +29,8 @@ spec:
             - name: notify
               image: ghcr.io/steficzko/praga-guides:sha-e06b7495a54222f5e36e5c0691d2648bc85b78f3@sha256:3fdedccc2c1796cffd3f1fda38f8d628a61d0b74a4373b3a8cd6883a85c5c68d
               envFrom: [{ secretRef: { name: praga-telegram } }, { secretRef: { name: praga-telegram-guides, optional: true } }]   # TG_TOKEN TG_CHAT (alerts bot) + PRAGA_TG_GUIDE_BOT_TOKEN (@Xenagos_bot, GUIDE-17)
-              command: [python3, -c]
-              args:
-                - |
-                  import json, os, sys, urllib.request, urllib.parse
-                  d = "/data/guides/state"; f = d + "/_notify.jsonl"; s = f + ".sending"
-                  if not os.path.exists(s):
-                      if not (os.path.exists(f) and os.path.getsize(f)): sys.exit(0)
-                      import fcntl   # same lock the server takes per append (xenagos.vip #35): no line lands in the renamed file unseen
-                      with open(f + ".lock", "a") as lk:
-                          fcntl.flock(lk, fcntl.LOCK_EX); os.rename(f, s)
-                  url = f"https://api.telegram.org/bot{os.environ['TG_TOKEN']}/sendMessage"
-                  lines = [l for l in open(s, encoding="utf-8") if l.strip()]
-                  for i, l in enumerate(lines):
-                      try:
-                          text = json.loads(l).get("text") or l.strip()
-                      except ValueError:
-                          text = l.strip()
-                      body = urllib.parse.urlencode({"chat_id": os.environ["TG_CHAT"], "text": "🛎 " + text}).encode()
-                      try:
-                          urllib.request.urlopen(url, body, timeout=20).read()
-                      except Exception as e:
-                          # keep only the unsent lines for the next run
-                          open(s, "w", encoding="utf-8").writelines(lines[i:])
-                          print(f"send failed after {i} lines: {type(e).__name__}", file=sys.stderr); sys.exit(1)
-                  os.remove(s); print(f"sent {len(lines)}")
+              env: [{ name: PRAGA_TG_BOT, value: Xenagos_bot }]
+              command: [python3, -m, praga.tg, --dir, /data/guides]   # GUIDE-17: links guides' chats, each guide's events to its own chat; ops alerts to the owner
               volumeMounts: [{ name: data, mountPath: /data }]
               resources: { requests: { cpu: 5m, memory: 24Mi }, limits: { memory: 64Mi } }
               securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
