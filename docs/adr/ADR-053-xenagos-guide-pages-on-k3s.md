@@ -29,8 +29,8 @@ GitHub-hosted runners (tests first, node + age installed) on every push to main.
 
 ## Operations
 
-**Rollout (zero downtime).** Merge in xenagos.vip → CI pushes the image → bump the digest in the four
-manifests that pin it (deployment, site, backup-cronjob, notify-cronjob) → PR + merge in homelab → Argo
+**Rollout (zero downtime).** Merge in xenagos.vip → CI pushes the image → bump the digest in the five
+manifests that pin it (deployment, site, backup-cronjob, notify-cronjob, cf-ranges-check) → PR + merge in homelab → Argo
 syncs. Strategy RollingUpdate maxSurge 1 / maxUnavailable 0 with required same-node podAffinity (RWO PVC).
 The overlap is safe because every writer in the app takes a per-file `flock` (xenagos.vip #35). Verified
 18 Dec: restart under 0.2 s polling from Greece, 207 OK / 0 failed.
@@ -48,8 +48,9 @@ PDF lists need `pdftotext` (poppler-utils, in the image).
 
 **Restore.** `AGE_KEY=<backup key> scripts/xenagos-restore.sh --ns xenagos|xenagos-green --from prague|greece [--slot …]`.
 Scaling to 0 alone does not hold: Argo selfHeal brings the replica back mid-copy. The script pauses the Argo app
-(`argocd.argoproj.io/skip-reconcile`), scales to 0, copies through a helper pod that mounts the PVC, keeps the old
-data as `/data/pre-restore-<time>/`, scales back and always un-pauses on exit. Drill 18 Dec on green from the
+(`argocd.argoproj.io/skip-reconcile`), scales to 0, copies through a helper pod that mounts the PVC, unpacks into a staging dir and swaps
+it in only when the unpack is complete (a failed unpack leaves the live data untouched), keeps the old data as
+`/data/pre-restore-<time>/`, scales back and always un-pauses on exit. Drill 18 Dec on green from the
 Greece copy: 76 s end to end, about 60 s without server, Argo stayed paused. Earlier the same day: Prague slot and
 Greece slot both equal the live PVC except files changed after them.
 
@@ -74,6 +75,16 @@ Turnstile is fail-closed, so stale ranges would break guest look-ups silently). 
 Not yet drilled: losing a node (only restarts were); backup and notify jobs follow the server pod's node.
 
 **Rollback.** Revert the homelab image-bump PR (previous digest). Data rollback = restore above.
+
+**Who deploys, and when** (owner, 19 Dec):
+- The homelab side is the only one that applies changes to the cluster and decides whether a build goes live.
+  The app side ships pull requests and asks the homelab side whenever it is in doubt about infrastructure.
+- Before every live bump, the homelab side double-checks safety: the diff, the tests, the green run, a fresh
+  backup, and the rollback.
+- Changes a guide would see reach live only at night, 22:00–07:00 Prague.
+- **HOTFIX:** when guides are blocked or data is at risk, a pull request marked HOTFIX with passing tests goes live
+  at once, any hour, after the homelab side's check and without waiting for the owner's look at green. The owner
+  is told afterwards.
 
 ## Consequences
 

@@ -46,7 +46,12 @@ spec:
 EOF
 kubectl -n $NS wait --for=condition=ready pod/$POD --timeout=180s >/dev/null
 T=pre-restore-$(date +%Y%m%d-%H%M%S)
-kubectl -n $NS exec -i $POD -- sh -ceu "cd /data; mkdir $T; for d in guides trips inbox; do [ -e \$d ] && mv \$d $T/; done; tar xzf - -C /data; ls -d guides trips inbox" < "$W/b.tgz"
+# Unpack into a staging dir first: a failed or partial unpack never touches the live data (the EXIT trap then
+# brings the server back on the old data). Only a complete unpack with guides/ in it is swapped in.
+kubectl -n $NS exec -i $POD -- sh -ceu "cd /data; rm -rf .restore-new; mkdir .restore-new; tar xzf - -C .restore-new
+  [ -d .restore-new/guides ] || { echo 'backup has no guides/, live data left as it was'; rm -rf .restore-new; exit 1; }
+  mkdir $T; for d in guides trips inbox; do if [ -e \$d ]; then mv \$d $T/; fi; done
+  for d in guides trips inbox; do if [ -e .restore-new/\$d ]; then mv .restore-new/\$d ./; fi; done; rm -rf .restore-new; ls -d guides" < "$W/b.tgz"
 echo "old data kept as /data/$T"
 kubectl -n $NS delete pod $POD --wait=true >/dev/null; POD=""
 kubectl -n $NS scale deploy/praga-guides --replicas=1 >/dev/null
