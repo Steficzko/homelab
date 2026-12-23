@@ -27,7 +27,7 @@ spec:
           restartPolicy: Never
           containers:
             - name: cron
-              image: fireflyiii/core:version-6.7.9@sha256:10bbe21fbdc68b8fa955d85827aeed197ab46d62c8c745e949d322b9f4b73ff5
+              image: fireflyiii/core:version-6.7.23@sha256:7dcdf25e2cbed5370c4e42ddd641835f04e30fd11818befc88a3831b08214613
               command: ["php", "/var/www/html/artisan", "firefly-iii:cron"]
               envFrom:
                 - secretRef:
