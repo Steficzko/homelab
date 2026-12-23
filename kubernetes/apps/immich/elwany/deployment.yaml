@@ -35,7 +35,7 @@ spec:
           command: ['sh', '-c', 'until nc -z postgres.immich.svc.cluster.local 5432; do sleep 2; done']
       containers:
         - name: immich-server
-          image: ghcr.io/immich-app/immich-server:v3.4.3@sha256:28d427a66d98fd2812211fb596639eab213d3450472b458601cf8de8d2e81440
+          image: ghcr.io/immich-app/immich-server:v4.0.1@sha256:f77527b0defb6cb2a031913d654664096258383d80888cae77c15661b9593907
           env:
             - name: TZ
               value: Europe/Prague
@@ -84,9 +84,14 @@ spec:
             timeoutSeconds: 10
             failureThreshold: 5
           volumeMounts:
+            - name: cache              # v4: recommended; reverse-geocoding data etc., re-downloadable
+              mountPath: /cache
             - name: media
               mountPath: /usr/src/app/upload
       volumes:
+        - name: cache
+          emptyDir:
+            sizeLimit: 2Gi
         - name: media
           persistentVolumeClaim:
             claimName: elwany-media-pvc
