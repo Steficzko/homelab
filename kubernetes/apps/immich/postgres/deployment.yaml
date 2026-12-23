@@ -35,7 +35,7 @@ spec:
           command:
             - sh
             - -c
-            - chown -R 999:999 /data
+            - chown -R 999:999 /data && for d in /data/pgdata /data/19; do [ -d $d ] && chmod 700 $d; done; true   # fsGroup leaves g+rwx; postgres requires 0700
           volumeMounts:
             - name: data
               mountPath: /data
