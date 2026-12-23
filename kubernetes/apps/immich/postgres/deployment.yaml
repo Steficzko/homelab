@@ -35,21 +35,19 @@ spec:
           command:
             - sh
             - -c
-            - chown -R 999:999 /data && for d in /data/pgdata /data/19; do [ -d $d ] && chmod 700 $d; done; true   # fsGroup leaves g+rwx; postgres requires 0700
+            - chown -R 999:999 /data && for d in /data/19; do [ -d $d ] && chmod 700 $d; done; true   # fsGroup leaves g+rwx; postgres requires 0700
           volumeMounts:
             - name: data
               mountPath: /data
       containers:
         - name: postgres
-          # 2026-12-23 pg16 -> pg19 (Immich v4 guide). The -upgrade image runs pg_upgrade from
-          # PGDATAOLD into PGDATA on start, then the old cluster is kept as data/pgdata.bak (rollback:
-          # delete data/19, rename pgdata.bak -> pgdata, previous image + env). Swap to the plain tag after.
-          image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade@sha256:2f889bba4bae8f4dea738d6211339cd062a9ff59793d8eeafc820e2874c4d5ed
+          # 2026-12-23 upgraded pg16 -> pg19 with the -upgrade tag (PRs #555/#556); old pg16 cluster
+          # kept as data/pgdata.bak until soaked (rollback: delete data/19, rename pgdata.bak -> pgdata,
+          # pg16 image 16-vectorchord0.4.3-pgvector0.8.1-pgvectors0.3.0 + PGDATA=data/pgdata).
+          image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0@sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3
           env:
             - name: PGDATA
               value: /var/lib/postgresql/data/19
-            - name: PGDATAOLD
-              value: /var/lib/postgresql/data/pgdata
             - name: POSTGRES_USER
               value: postgres
             - name: POSTGRES_PASSWORD
