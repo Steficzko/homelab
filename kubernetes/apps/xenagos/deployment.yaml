@@ -30,18 +30,19 @@ spec:
       initContainers:
         # Page JS is baked into the built pages on the PVC: every rollout re-bakes them with this image's code.
         - name: refresh-pages
-          image: ghcr.io/steficzko/praga-guides:sha-cb6fa40444d5f10554d55b99e9ffc6b0fc483045@sha256:27efd82334316e289d25ce733646b427dfc0533e4cccdf5098c3649fc5a34832
+          image: ghcr.io/steficzko/praga-guides:sha-aff51e392d81856b084bd01a8b0e16cdf7a7fd20@sha256:95aad45b60b7f88b21fc06ba83b3b0d71efd359d938ef04aa2ca5838ffb4f1e6
           command: [sh, -c, 'cd /app && python3 -m praga.page --refresh /data/guides/*/*.html']
           volumeMounts: [{ name: data, mountPath: /data }, { name: tmp, mountPath: /tmp }]
           resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }
           securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
       containers:
         - name: praga
-          image: ghcr.io/steficzko/praga-guides:sha-cb6fa40444d5f10554d55b99e9ffc6b0fc483045@sha256:27efd82334316e289d25ce733646b427dfc0533e4cccdf5098c3649fc5a34832
+          image: ghcr.io/steficzko/praga-guides:sha-aff51e392d81856b084bd01a8b0e16cdf7a7fd20@sha256:95aad45b60b7f88b21fc06ba83b3b0d71efd359d938ef04aa2ca5838ffb4f1e6
           ports: [{ name: http, containerPort: 8900 }]
           env:
             - { name: PRAGA_DOMAIN, value: xenagos.vip }
-            - { name: PRAGA_TG_BOT, value: Xenagos_bot }   # username only: the Settings "Connect Telegram" row (GUIDE-17); no token here
+            - { name: PRAGA_TG_BOT, value: Xenagos_bot }
+            - { name: PRAGA_GPLACES_PROXY, value: "http://praga-places:8790" }   # no key here: the proxy holds it   # username only: the Settings "Connect Telegram" row (GUIDE-17); no token here
             # Pod network (narrowed to cloudflared-xenagos by the NetworkPolicy) + the 5 node IPs for kubelet probes.
             - { name: PRAGA_ALLOW, value: "10.42.0.0/16,192.168.1.201/32,192.168.1.202/32,192.168.1.203/32,192.168.1.204/32,192.168.1.205/32" }
             - name: PRAGA_TURNSTILE_SITE

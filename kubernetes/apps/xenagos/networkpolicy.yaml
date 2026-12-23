@@ -1,4 +1,4 @@
-# praga-guides: reachable ONLY from cloudflared-xenagos; egress DNS + Cloudflare (Turnstile siteverify) only.
+# praga-guides: reachable ONLY from cloudflared-xenagos; egress DNS + Cloudflare (Turnstile siteverify) + praga-places only.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: { name: praga-guides, namespace: xenagos }
@@ -28,6 +28,8 @@ spec:
         - { ipBlock: { cidr: 172.64.0.0/13 } }
         - { ipBlock: { cidr: 131.0.72.0/22 } }
       ports: [{ port: 443 }]
+    - to: [{ podSelector: { matchLabels: { app: praga-places } } }]   # city-page stars/photos proxy (holds the key)
+      ports: [{ port: 8790 }]
 ---
 # cloudflared: no ingress; egress DNS, Cloudflare edge (7844 QUIC/TCP, 443), praga-guides.
 apiVersion: networking.k8s.io/v1
