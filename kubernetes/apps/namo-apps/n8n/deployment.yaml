@@ -30,7 +30,7 @@ spec:
       containers:
         - name: n8n
           # Tag+digest pin, stable channel only (2.45.x was pre-release).
-          image: n8nio/n8n:2.50.15@sha256:818ae55aa208b147d2314c5f3c573d3232b110f8f76528a50ba6305c64b8cb3c
+          image: n8nio/n8n:2.50.19@sha256:c13f3d1f5ee1bc65d38d4f6c9b55119e2a2f358af75d80fa4133281cc418ae45
           envFrom:
             - secretRef:
                 name: namo-n8n-secret     # N8N_ENCRYPTION_KEY
