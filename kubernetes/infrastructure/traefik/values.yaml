@@ -7,10 +7,10 @@
 # disabled in bootstrap/k3s-server-config.yaml, so it is versioned and upgraded like
 # every other app, and k3s cannot re-apply or remove it on a server restart.
 
-# CVE fix 2026-11-20 (GHSA-cp28-5662-543f path auth bypass, GHSA-rr42-h8r2-f28g BasicAuth CPU):
-# chart 42.2.0 defaults to v3.7.16; pin the patched image until the chart catches up.
+# 2026-12-23: v3.8.3 = latest stable; fixes the v3.7.19 GHSAs (Compress DoS jh7r/3rh5, TLS handshake 7vpc,
+# TLS options h422, crossProviderNamespaces wggr, ...). Chart 43.3.1 defaults to v3.8.2; pinned by digest.
 image:
-  tag: v3.7.19@sha256:a6c0194dda77bcb804824580f36fa7edc56e315b1acfe933366c8b52844a78a4
+  tag: v3.8.3@sha256:1b619d8d1a5b81c0669c88bb131d09e8fbf578f5105e6d4bc516121ef7db0a09
 
 deployment:
   # Same reasoning as ingress-nginx: one pod is a cluster-wide SPOF for every public
