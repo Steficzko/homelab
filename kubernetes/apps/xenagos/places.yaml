@@ -1,5 +1,6 @@
 # praga-places: Google Places proxy (xenagos.vip city pages). No auth by design, so only praga-guides may reach it.
-# ONE replica + Recreate: the daily cap (PRAGA_GPLACES_DAILY, default 300) lives in memory, two pods = two caps.
+# ONE replica + Recreate: the daily cap (PRAGA_GPLACES_DAILY, default 300) is counted in /state/count.json (survives restarts);
+# two pods would race on that file, so never scale this up.
 # The key (praga-gplaces) is mounted HERE ONLY, never on the guest pod. ClusterIP, no tunnel route.
 apiVersion: apps/v1
 kind: Deployment
@@ -20,16 +21,19 @@ spec:
       securityContext:
         runAsUser: 10001
         runAsGroup: 10001
+        fsGroup: 10001
         runAsNonRoot: true
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: places
-          image: ghcr.io/steficzko/praga-guides:sha-99b96ec6661715a8ba25e55875fbfc3c8024cf03@sha256:6831766f1b2488c986a478259fb674871fb4a5bee949ec7ba11a8d32f8c71585
+          image: ghcr.io/steficzko/praga-guides:sha-9608f4d88627409cc80a57f7867c1a768d3ceb80@sha256:c4a9594e00dc23e813430e82782ac4a59733d148dbe2b4f9816eea02d349ae6e
           command: [python3, -m, praga.places]
           ports: [{ name: http, containerPort: 8790 }]
           env:
             - name: PRAGA_GPLACES_KEY
               valueFrom: { secretKeyRef: { name: praga-gplaces, key: PRAGA_GPLACES_KEY } }
+            - { name: PRAGA_GPLACES_COUNT, value: /state/count.json }   # fails closed (icons) if unreadable/unwritable
+          volumeMounts: [{ name: state, mountPath: /state }]
           readinessProbe:
             httpGet: { path: /health, port: http }
             periodSeconds: 10
@@ -45,6 +49,17 @@ spec:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: { drop: [ALL] }
+      volumes:
+        - name: state
+          persistentVolumeClaim: { claimName: praga-places-state }   # own tiny volume: never praga-data (guest data)
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: praga-places-state, namespace: xenagos }
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources: { requests: { storage: 64Mi } }
 ---
 apiVersion: v1
 kind: Service
