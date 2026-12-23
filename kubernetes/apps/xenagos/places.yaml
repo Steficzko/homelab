@@ -65,7 +65,7 @@ spec:
   podSelector: { matchLabels: { app: praga-places } }
   policyTypes: [Ingress, Egress]
   ingress:
-    - from: [{ podSelector: { matchLabels: { app: praga-guides } } }]
+    - from: [{ podSelector: { matchLabels: { app: praga-guides } } }, { podSelector: { matchLabels: { app: praga-site } } }]
       ports: [{ port: 8790 }]
   egress:
     - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]

@@ -18,6 +18,7 @@ spec:
           env:
             - { name: PRAGA_DOMAIN, value: xenagos.vip }
             - { name: PRAGA_ALLOW, value: "10.42.0.0/16" }
+            - { name: PRAGA_GPLACES_PROXY, value: "http://praga-places:8790" }   # city-page stars/photos; no key here
           volumeMounts: [{ name: tmp, mountPath: /tmp }]
           readinessProbe: { tcpSocket: { port: http }, periodSeconds: 10 }
           livenessProbe: { tcpSocket: { port: http }, periodSeconds: 30, failureThreshold: 4 }
@@ -41,3 +42,8 @@ spec:
   ingress:
     - from: [{ podSelector: { matchLabels: { app: cloudflared-xenagos } } }]
       ports: [{ port: 8901 }]
+  egress:
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    - to: [{ podSelector: { matchLabels: { app: praga-places } } }]
+      ports: [{ port: 8790 }]
