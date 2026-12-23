@@ -1,0 +1,37 @@
+# Black Light show schedule (OPT-5, Build #139): once a day fetch imagetheatre.cz and write /data/trips/schedule-blacklight.json,
+# which the server reads next to the trip files. A failed run writes nothing and keeps the last good file; the page hides the
+# schedule when the file is missing or older than 3 days. No secrets. Egress: only the theatre's IP (networkpolicy.yaml).
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: praga-blacklight, namespace: xenagos }
+spec:
+  schedule: "30 5 * * *"
+  timeZone: Europe/Prague
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 120
+      template:
+        metadata: { labels: { app: praga-blacklight } }
+        spec:
+          restartPolicy: Never
+          imagePullSecrets: [{ name: ghcr-pull }]
+          affinity:   # RWO: same node as the server
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector: { matchLabels: { app: praga-guides } }
+                  topologyKey: kubernetes.io/hostname
+          securityContext: { runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+          containers:
+            - name: blacklight
+              image: ghcr.io/steficzko/praga-guides:sha-11b7a92f138a9748c1a3fabf8b4489f5558a433c@sha256:e19e17e2598c327cf774c0c8c261f8116af6772ac3189fa5da69615caf61d340
+              command: [python3, -m, praga.blacklight, --out, /data/trips/schedule-blacklight.json]
+              volumeMounts: [{ name: data, mountPath: /data }]
+              resources: { requests: { cpu: 5m, memory: 32Mi }, limits: { memory: 128Mi } }
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumes:
+            - name: data
+              persistentVolumeClaim: { claimName: praga-data }

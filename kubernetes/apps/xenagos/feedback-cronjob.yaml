@@ -1,0 +1,38 @@
+# Feedback digest (#140): every evening send the owner one Telegram message with the day's guide feedback
+# (state/<guide>/_feedback.json). Telegram down = exit 1, nothing marked, the next run retries.
+# Egress: DNS + Telegram only (networkpolicy.yaml, the praga-notify policy covers this app too).
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: praga-feedback-digest, namespace: xenagos }
+spec:
+  schedule: "0 20 * * *"
+  timeZone: Europe/Prague
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 240
+      template:
+        metadata: { labels: { app: praga-feedback-digest } }
+        spec:
+          restartPolicy: Never
+          imagePullSecrets: [{ name: ghcr-pull }]
+          affinity:   # RWO: same node as the server
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector: { matchLabels: { app: praga-guides } }
+                  topologyKey: kubernetes.io/hostname
+          securityContext: { runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+          containers:
+            - name: digest
+              image: ghcr.io/steficzko/praga-guides:sha-11b7a92f138a9748c1a3fabf8b4489f5558a433c@sha256:e19e17e2598c327cf774c0c8c261f8116af6772ac3189fa5da69615caf61d340
+              envFrom: [{ secretRef: { name: praga-telegram } }]   # TG_TOKEN TG_CHAT: the owner's alerts bot
+              command: [python3, -m, praga.feedback, digest, --dir, /data/guides]
+              volumeMounts: [{ name: data, mountPath: /data }]
+              resources: { requests: { cpu: 5m, memory: 24Mi }, limits: { memory: 64Mi } }
+              securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumes:
+            - name: data
+              persistentVolumeClaim: { claimName: praga-data }
