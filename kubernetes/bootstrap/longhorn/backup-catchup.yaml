@@ -7,7 +7,7 @@
 # LonghornVolumeBackupStale pages 26h later (vikunja 2026-10-17, nocodb 2026-10-20).
 # The first fix (e91bfb0) opened the manager API to the whole pod CIDR — an
 # unauthenticated API that can delete volumes, reachable from 29 namespaces without
-# egress policy. Reverted. This job takes the other road: 90 minutes after the
+# egress policy. Reverted. This job takes the other road: 2.5-3.5 hours after the
 # recurring job, any daily-backup volume whose last backup is older than
 # MAX_AGE_HOURS gets a Snapshot CR + Backup CR through the Kubernetes API (the same
 # recipe used by hand on 2026-10-20), so nothing here touches port 9500 and nothing
@@ -57,7 +57,11 @@ metadata:
   name: backup-catchup
   namespace: longhorn-system
 spec:
-  schedule: "30 2 * * *"            # 90 min after daily-backup (01:00Z), before the 26h alert
+  # daily-backup is "0 3 * * *" in Europe/Prague = 01:00Z in summer but 02:00Z in winter, so 02:30Z
+  # left only 30 min in CET: on 2026-12-23 the daily run was still going and catch-up's Backup CRs
+  # fought it for the backupstore lock (14 volumes Error, job BackoffLimitExceeded). 04:30Z = 2.5-3.5h
+  # after the daily run (normally ~16 min) in either season, still inside the 26h alert window.
+  schedule: "30 4 * * *"
   timeZone: Etc/UTC
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
