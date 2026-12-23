@@ -57,7 +57,7 @@ restore_n8n() {
   rm -rf /tmp/gn8nrestore && mkdir -p /tmp/gn8nrestore
   $MC cat "dr/app-backups/gompha-n8n/$f" | tar xzf - -C /tmp/gn8nrestore
   install -d -o 1000 -g 1000 "$BASE/n8n"
-  local run="docker run --rm --user 1000:1000 -e N8N_ENCRYPTION_KEY=$GOMPHA_N8N_ENCRYPTION_KEY -v $BASE/n8n:/home/node/.n8n -v /tmp/gn8nrestore:/restore:ro n8nio/n8n:2.50.15@sha256:818ae55aa208b147d2314c5f3c573d3232b110f8f76528a50ba6305c64b8cb3c"
+  local run="docker run --rm --user 1000:1000 -e N8N_ENCRYPTION_KEY=$GOMPHA_N8N_ENCRYPTION_KEY -v $BASE/n8n:/home/node/.n8n -v /tmp/gn8nrestore:/restore:ro n8nio/n8n:2.50.19@sha256:c13f3d1f5ee1bc65d38d4f6c9b55119e2a2f358af75d80fa4133281cc418ae45"
   # tolerate an empty export (fresh product n8n has no workflows/credentials yet)
   $run import:workflow --separate --input=/restore/workflows || echo "    (no workflows to import yet)"
   $run import:credentials --input=/restore/credentials.json  || echo "    (no credentials to import yet)"
