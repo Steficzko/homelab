@@ -17,7 +17,7 @@ spec:
       path: kubernetes/apps/headlamp
     - repoURL: https://kubernetes-sigs.github.io/headlamp/
       chart: headlamp
-      targetRevision: 0.46.0
+      targetRevision: 0.47.0   # 2026-12-23: '67 security improvements'; readOnlyRootFilesystem change n/a (not set)
       helm:
         releaseName: headlamp
         valuesObject:
