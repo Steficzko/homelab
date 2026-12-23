@@ -59,12 +59,12 @@ spec:
     - to: [{ ipBlock: { cidr: 192.168.1.100/32 } }]
       ports: [{ port: 9100 }]
 ---
-# notify job: DNS + Telegram Bot API only (Telegram AS62041/AS59930/AS62014/AS211157 ranges).
+# notify + feedback-digest jobs: DNS + Telegram Bot API only (Telegram AS62041/AS59930/AS62014/AS211157 ranges).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: { name: praga-notify, namespace: xenagos }
 spec:
-  podSelector: { matchLabels: { app: praga-notify } }
+  podSelector: { matchExpressions: [{ key: app, operator: In, values: [praga-notify, praga-feedback-digest] }] }
   policyTypes: [Ingress, Egress]
   egress:
     - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
@@ -79,6 +79,20 @@ spec:
         - { ipBlock: { cidr: 91.108.56.0/22 } }
         - { ipBlock: { cidr: 91.105.192.0/23 } }
         - { ipBlock: { cidr: 185.76.151.0/24 } }
+      ports: [{ port: 443 }]
+---
+# blacklight job (OPT-5): DNS + www.imagetheatre.cz only. One A record, checked 23 Dec 2026.
+# ponytail: pinned IP; if their host moves the job fails closed (keeps the last good file, page hides it after 3 days) - re-check with getent.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: praga-blacklight, namespace: xenagos }
+spec:
+  podSelector: { matchLabels: { app: praga-blacklight } }
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    - to: [{ ipBlock: { cidr: 37.9.175.211/32 } }]
       ports: [{ port: 443 }]
 ---
 # cf-ranges-check: DNS, API server, cloudflare.com (443, public).
