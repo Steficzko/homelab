@@ -35,18 +35,20 @@ spec:
           command:
             - sh
             - -c
-            - mkdir -p /data/pgdata && chown -R 999:999 /data && chmod 700 /data/pgdata
+            - chown -R 999:999 /data
           volumeMounts:
             - name: data
               mountPath: /data
       containers:
         - name: postgres
-          # migration image: carries vchord (new) + vectors (old) so Immich can auto-migrate
-          # embeddings pgvecto.rs -> VectorChord; swap to a vectorchord-only tag after all
-          # instances are on vchord and 'DROP EXTENSION vectors' has run per DB
-          image: ghcr.io/immich-app/postgres:16-vectorchord0.4.3-pgvector0.8.1-pgvectors0.3.0@sha256:0851d187e1f512300b3fcf7911641aa94075a3bfe457f2600ec8637ca1cb9139
+          # 2026-12-23 pg16 -> pg19 (Immich v4 guide). The -upgrade image runs pg_upgrade from
+          # PGDATAOLD into PGDATA on start, then the old cluster is kept as data/pgdata.bak (rollback:
+          # delete data/19, rename pgdata.bak -> pgdata, previous image + env). Swap to the plain tag after.
+          image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade@sha256:2f889bba4bae8f4dea738d6211339cd062a9ff59793d8eeafc820e2874c4d5ed
           env:
             - name: PGDATA
+              value: /var/lib/postgresql/data/19
+            - name: PGDATAOLD
               value: /var/lib/postgresql/data/pgdata
             - name: POSTGRES_USER
               value: postgres
@@ -60,9 +62,9 @@ spec:
           args:
             - postgres
             - -c
-            - shared_preload_libraries=vchord.so,vectors.so
+            - shared_preload_libraries=vchord.so
             - -c
-            - search_path="$user", public, vectors
+            - search_path="$user", public
             - -c
             - logging_collector=on
             - -c
@@ -79,6 +81,14 @@ spec:
               cpu: 100m
             limits:
               memory: 6Gi
+          startupProbe:          # pg_upgrade of ~13G runs before the server listens; liveness waits for this
+            exec:
+              command:
+                - pg_isready
+                - -U
+                - postgres
+            periodSeconds: 10
+            failureThreshold: 180
           readinessProbe:
             exec:
               command:
