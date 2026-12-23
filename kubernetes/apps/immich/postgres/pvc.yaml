@@ -9,4 +9,4 @@ spec:
   storageClassName: longhorn
   resources:
     requests:
-      storage: 30Gi
+      storage: 50Gi   # 2026-12-23: pg16->19 pg_upgrade copies the cluster (ext4, no reflink); 18G used
