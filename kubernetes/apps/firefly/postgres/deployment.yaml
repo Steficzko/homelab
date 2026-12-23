@@ -10,7 +10,7 @@ spec:
     spec:
       containers:
         - name: postgres
-          image: postgres:16-alpine@sha256:32d89e53fae4fdd5b1dfc4d5b3bab30ddc63bc11828467ac89f80e4fcb9ae585
+          image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
           envFrom: [{ secretRef: { name: postgres-secret } }]
           readinessProbe: { tcpSocket: { port: 5432 }, initialDelaySeconds: 15, periodSeconds: 10 }
           livenessProbe: { tcpSocket: { port: 5432 }, initialDelaySeconds: 30, periodSeconds: 30, failureThreshold: 5 }
