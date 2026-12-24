@@ -18,14 +18,14 @@ spec:
       securityContext: { runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
       initContainers:
         - name: seed
-          image: ghcr.io/steficzko/praga-guides:sha-2ed20dfcb8b9cbe76778c173a9a86bd9d0c5099f@sha256:f89bb6aac0c1924b480a82bd31ef3123bb9ebf480f9bff56d7e7870f04613a32
+          image: ghcr.io/steficzko/praga-guides:sha-daa87ae361f6d1c595e49d908fadfe1640e8ce2f@sha256:f8f070b73e1c87f5fbc931f30ea7cfea8f33d799aa52a591f534c2318b870184
           command: [sh, -c, 'cd /app && mkdir -p /data/guides/demo && python3 -m praga.demo_trip load --dir /data/guides --guide demo']
           volumeMounts: [{ name: data, mountPath: /data }, { name: tmp, mountPath: /tmp }]
           resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }
           securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
       containers:
         - name: praga
-          image: ghcr.io/steficzko/praga-guides:sha-2ed20dfcb8b9cbe76778c173a9a86bd9d0c5099f@sha256:f89bb6aac0c1924b480a82bd31ef3123bb9ebf480f9bff56d7e7870f04613a32
+          image: ghcr.io/steficzko/praga-guides:sha-daa87ae361f6d1c595e49d908fadfe1640e8ce2f@sha256:f8f070b73e1c87f5fbc931f30ea7cfea8f33d799aa52a591f534c2318b870184
           ports: [{ name: http, containerPort: 8900 }]
           env:
             - { name: PRAGA_DEMO, value: "1" }
