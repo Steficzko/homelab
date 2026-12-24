@@ -1,0 +1,29 @@
+# SEC-52/APPS-49: Gotenberg renders attacker-supplied URLs (brain capture). Ingress: only its two
+# callers. Egress: DNS and public web only, so even a deny-list miss cannot reach the LAN, the
+# tailnet or the cluster.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gotenberg
+  namespace: n8n
+spec:
+  podSelector:
+    matchLabels: {app: gotenberg}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: n8n}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: brain}
+      ports: [{port: 3000}]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16]
+      ports: [{port: 80}, {port: 443}]
