@@ -12,9 +12,6 @@ spec:
     - Egress
   ingress:
     - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: ingress-nginx
         - namespaceSelector:   # Traefik (CLSTR-29); nginx kept until it is removed
             matchLabels:
               kubernetes.io/metadata.name: traefik
@@ -52,9 +49,6 @@ spec:
     - Egress
   ingress:
     - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: ingress-nginx
         - namespaceSelector:   # Traefik (CLSTR-29); nginx kept until it is removed
             matchLabels:
               kubernetes.io/metadata.name: traefik
