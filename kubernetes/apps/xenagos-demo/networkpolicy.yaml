@@ -1,0 +1,29 @@
+# praga-demo: reachable ONLY from cloudflared-demo; egress DNS only (no Telegram, no places proxy, no live namespace).
+# ponytail: Turnstile off at first; if PRAGA_DEMO_TURNSTILE_* is set, add the Cloudflare 443 ranges as in xenagos/networkpolicy.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: praga-demo, namespace: xenagos-demo }
+spec:
+  podSelector: { matchLabels: { app: praga-demo } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: cloudflared-demo } } }]
+      ports: [{ port: 8900 }]
+  egress:
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+---
+# cloudflared: no ingress; egress DNS, Cloudflare edge (7844 QUIC/TCP, 443), praga-demo.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: cloudflared-demo, namespace: xenagos-demo }
+spec:
+  podSelector: { matchLabels: { app: cloudflared-demo } }
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    - to: [{ podSelector: { matchLabels: { app: praga-demo } } }]
+      ports: [{ port: 8900 }]
+    - to: [{ ipBlock: { cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16] } }]
+      ports: [{ port: 7844, protocol: UDP }, { port: 7844, protocol: TCP }, { port: 443 }]

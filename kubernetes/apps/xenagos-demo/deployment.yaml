@@ -1,0 +1,55 @@
+# Public demo: same server as live, PRAGA_DEMO=1 (host demo.xenagos.vip only, /app open, amber DEMO bar, 50 MB state budget).
+# Data = an emptyDir seeded with the invented DEMO trip at every start: nothing persists, nothing is backed up,
+# a full disk evicts only this pod.
+# ponytail: resets only when the pod restarts; add a nightly pod-delete CronJob (RBAC like green-updater) if visitors leave a mess.
+# No Telegram, no places proxy, no Turnstile, no Access: none of their env vars are set (the netpol allows DNS only anyway).
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: praga-demo, namespace: xenagos-demo }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: praga-demo } }
+  template:
+    metadata: { labels: { app: praga-demo } }
+    spec:
+      imagePullSecrets: [{ name: ghcr-pull }]
+      automountServiceAccountToken: false
+      securityContext: { runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      initContainers:
+        - name: seed
+          image: ghcr.io/steficzko/praga-guides:sha-15ffe469ccdfd32d766dd1766ed1709ddc8f6738@sha256:dd16cca3c4f33e54fc3d81f6c93621a45185e27644dba1db75c39d68cd7cad55
+          command: [sh, -c, 'cd /app && mkdir -p /data/guides/demo && python3 -m praga.demo_trip load --dir /data/guides --guide demo']
+          volumeMounts: [{ name: data, mountPath: /data }, { name: tmp, mountPath: /tmp }]
+          resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+      containers:
+        - name: praga
+          image: ghcr.io/steficzko/praga-guides:sha-15ffe469ccdfd32d766dd1766ed1709ddc8f6738@sha256:dd16cca3c4f33e54fc3d81f6c93621a45185e27644dba1db75c39d68cd7cad55
+          ports: [{ name: http, containerPort: 8900 }]
+          env:
+            - { name: PRAGA_DEMO, value: "1" }
+            - { name: PRAGA_DOMAIN, value: xenagos.vip }
+            # pod network (its tunnel) + node IPs (kubelet probes)
+            - { name: PRAGA_ALLOW, value: "10.42.0.0/16,192.168.1.201/32,192.168.1.202/32,192.168.1.203/32,192.168.1.204/32,192.168.1.205/32" }
+          volumeMounts: [{ name: data, mountPath: /data }, { name: tmp, mountPath: /tmp }]
+          readinessProbe:
+            httpGet: { path: /, port: http, httpHeaders: [{ name: Host, value: demo.xenagos.vip }] }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /, port: http, httpHeaders: [{ name: Host, value: demo.xenagos.vip }] }
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 4
+          resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { cpu: 500m, memory: 256Mi } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+      volumes:
+        - { name: data, emptyDir: { sizeLimit: 100Mi } }
+        - { name: tmp, emptyDir: { sizeLimit: 64Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: praga-demo, namespace: xenagos-demo }
+spec:
+  selector: { app: praga-demo }
+  ports: [{ name: http, port: 8900, targetPort: http }]

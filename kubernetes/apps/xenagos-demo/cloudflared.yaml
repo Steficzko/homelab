@@ -1,0 +1,34 @@
+# Own tunnel xenagos-demo 60246683 (created 24 Dec), so the demo never restarts the live or green connectors.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: cloudflared-demo-config, namespace: xenagos-demo }
+data:
+  config.yaml: |
+    tunnel: 60246683-b3e4-4592-a434-16f6f7ab7208
+    credentials-file: /etc/cloudflared/creds/credentials.json
+    ingress:
+      - { hostname: demo.xenagos.vip, service: "http://praga-demo.xenagos-demo.svc.cluster.local:8900" }
+      - service: http_status:404
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: cloudflared-demo, namespace: xenagos-demo }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: cloudflared-demo } }
+  template:
+    metadata: { labels: { app: cloudflared-demo } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 65532, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: cloudflared
+          image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+          args: [tunnel, --no-autoupdate, --config, /etc/cloudflared/config.yaml, --edge-ip-version, "4", run]
+          volumeMounts:
+            - { name: config, mountPath: /etc/cloudflared }
+            - { name: creds, mountPath: /etc/cloudflared/creds }
+          resources: { requests: { memory: 32Mi, cpu: 10m }, limits: { memory: 128Mi, cpu: 200m } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+      volumes:
+        - { name: config, configMap: { name: cloudflared-demo-config } }
+        - { name: creds, secret: { secretName: cloudflared-demo-creds } }

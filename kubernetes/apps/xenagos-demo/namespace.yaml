@@ -1,0 +1,6 @@
+# DEMO = public demo.xenagos.vip (owner 24 Dec): PRAGA_DEMO=1, invented guests only, no Access login (Turnstile optional).
+# Own namespace, own tunnel, own volume: nothing here can read or reach xenagos (live) or xenagos-green.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: xenagos-demo
