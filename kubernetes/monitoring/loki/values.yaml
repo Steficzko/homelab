@@ -1,11 +1,14 @@
 deploymentMode: SingleBinary
 
 loki:
-  # Chart 7.3.0 pins 3.6.11; 3.6.19 is the same minor line rebuilt on Go 1.26.10 ([SECURITY], 2026-10-24).
-  # Drop this override when the chart's own default catches up.
+  # CLSTR-43 (2026-12-24): grafana-community chart 22.6.1, Loki 3.7.11 (= the chart's appVersion).
   image:
-    tag: 3.6.19
-    digest: sha256:0f9cbc340cbe33ee498e654075034336962057db072f57b37f253e14d476443a
+    tag: 3.7.11
+    digest: sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e
+  # Community chart default is true. One replica, and the memberlist Service drops not-ready
+  # pods, so a restarting Loki finds no peer and would abort instead of starting alone.
+  extraMemberlistConfig:
+    abort_if_cluster_join_fails: false
   auth_enabled: false
   commonConfig:
     replication_factor: 1
@@ -94,8 +97,6 @@ patternIngester:
   replicas: 0
 indexGateway:
   replicas: 0
-bloomCompactor:
-  replicas: 0
 bloomGateway:
   replicas: 0
 
@@ -109,17 +110,21 @@ sidecar:
   resources:
     requests: {memory: 96Mi, cpu: 10m}     # loki-sc-rules p95 89Mi
 lokiCanary:
-  image:                                   # same pin as loki.image (chart default = appVersion 3.6.12)
-    tag: 3.6.19
-    digest: sha256:43f68b496f2cdf49177dfa1136cc962afbf43f45ed34393ec345dab3701b0e88
+  image:                                   # same pin as loki.image
+    tag: 3.7.11
+    digest: sha256:2f68b6884874ad79c0dc1b26b55d997575df243455d80bd78065acab7a3e0d09
   resources:
     requests: {memory: 64Mi, cpu: 10m}     # p95 52Mi
 gateway:
   image:                                   # CLSTR-40: chart floats 1.29-alpine; same bytes, now pinned
+    repository: nginxinc/nginx-unprivileged   # community chart default nginx/ has no such digest (404)
     tag: 1.31.7-alpine   # 2026-12-23: nginx 1.29.8 CVEs; newest unprivileged-alpine published
     digest: sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
   resources:
     requests: {memory: 32Mi, cpu: 10m}     # nginx p95 13Mi
+  # Community chart adds an access-log-exporter sidecar (unpinned ghcr image); nothing scrapes it.
+  metrics:
+    enabled: false
 
 # Caches are only useful in distributed/microservices mode — disable in SingleBinary
 chunksCache:
