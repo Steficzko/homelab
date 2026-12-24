@@ -36,6 +36,9 @@ rules:
   - apiGroups: ["longhorn.io"]
     resources: ["snapshots", "backups"]
     verbs: ["get", "list", "create"]
+  - apiGroups: ["longhorn.io"]
+    resources: ["snapshots"]
+    verbs: ["delete"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -121,5 +124,7 @@ spec:
                           case "$s" in Completed) break;; Error) break;; esac; sleep 5
                         done
                         echo "  backup $name state=$s error=$(kubectl get backup "$name" -o jsonpath='{.status.error}')"
+                        # the backup lives in the target now; the on-disk snapshot is never pruned by daily-backup
+                        [ "$s" = Completed ] && kubectl delete snapshot "$name" --wait=false
                       done
                   echo "catch-up finished"
