@@ -105,7 +105,7 @@ sidecar:
   image:                                   # 2026-12-24 Trivy: chart default docker.io k8s-sidecar 2.5.0 = CRIT 2 / HIGH 44; 2.18.1 scans clean (same as grafana sidecars)
     registry: quay.io
     repository: kiwigrid/k8s-sidecar
-    tag: 2.18.1
+    tag: 2.18.1@sha256:5ad9e6ff618ac86426de929a17837bdd049375601a74566b3fd22f1f9a6214da
     sha: 5ad9e6ff618ac86426de929a17837bdd049375601a74566b3fd22f1f9a6214da
   resources:
     requests: {memory: 96Mi, cpu: 10m}     # loki-sc-rules p95 89Mi
@@ -118,7 +118,7 @@ lokiCanary:
 gateway:
   image:                                   # CLSTR-40: chart floats 1.29-alpine; same bytes, now pinned
     repository: nginxinc/nginx-unprivileged   # community chart default nginx/ has no such digest (404)
-    tag: 1.31.7-alpine   # 2026-12-23: nginx 1.29.8 CVEs; newest unprivileged-alpine published
+    tag: 1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e   # 2026-12-23: nginx 1.29.8 CVEs; newest unprivileged-alpine published
     digest: sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
   resources:
     requests: {memory: 32Mi, cpu: 10m}     # nginx p95 13Mi
