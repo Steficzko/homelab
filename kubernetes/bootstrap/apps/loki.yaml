@@ -6,9 +6,10 @@ metadata:
 spec:
   project: default
   sources:
-    - repoURL: https://grafana.github.io/helm-charts
+    # CLSTR-43: grafana/helm-charts stopped at Loki 3.6; the chart moved to grafana-community.
+    - repoURL: https://grafana-community.github.io/helm-charts
       chart: loki
-      targetRevision: 7.8.0
+      targetRevision: 22.6.1
       helm:
         releaseName: loki
         valueFiles:
