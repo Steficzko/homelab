@@ -306,6 +306,34 @@ spec:
         # 19 checks goes quiet and there is nothing left to notice. 2h rather
         # than 26h precisely because the thing that watches everything else has
         # to be watched harder than everything else.
+
+        # STOR-64 (2026-12-24): the monthly restore-test (3rd, 05:30 Prague) had no alert and
+        # KubeJobFailed routes to null. NOT in BackupJobStale's 26 h regex (would page monthly).
+        - alert: RestoreTestStale
+          expr: >-
+            (time() - kube_cronjob_status_last_successful_time{namespace="backup",cronjob="restore-test"})
+            / 86400 > 33
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              Monthly restore-test has not succeeded for {{ $value | printf "%.0f" }} days
+            description: >-
+              Nothing has proven the dumps restore since then. `kubectl -n backup get jobs`
+              and the restore-test pod logs.
+
+        - alert: RestoreTestFailed
+          expr: >-
+            max by (job_name) (kube_job_status_failed{namespace="backup",job_name=~"restore-test-.*"}) > 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              Restore-test run {{ $labels.job_name }} failed
+            description: >-
+              A dump did not restore (or the job crashed). `kubectl -n backup logs job/{{ $labels.job_name }}`.
         - alert: BackupWatchdogStale
           expr: >-
             (time() - kube_cronjob_status_last_successful_time{namespace="backup",cronjob="backup-watchdog"})

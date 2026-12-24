@@ -148,7 +148,16 @@ spec:
                   check bjj         "src/app-backups/bjj-postgres/"       200000  5400 "$PUSH_BJJ"           # ~466 KB hourly
                   check n8n         "src/app-backups/n8n/"                200000  5400 "$PUSH_N8N"           # ~512 KB hourly
                   check cal         "src/app-backups/cal-postgres/"       300000 93600 "$PUSH_CAL"           # ~581 KB daily 01:45
-                  check myinvoice   "src/myinvoice-backups/daily/db/"      15000 93600 "$PUSH_MYINVOICE"     # ~33 KB daily 03:45
+                  # STOR-45 (2026-12-24): the myinvoice push now also requires the daily/data tarball
+                  # (~4.8 MiB, invoice PDFs/uploads) — db alone passing hid a broken data backup.
+                  mi=$(timeout 120 mc ls --json "src/myinvoice-backups/daily/data/" 2>/dev/null | jq -s 'sort_by(.lastModified)|last // empty')
+                  mi_sz=$(printf '%s' "$mi" | jq -r '.size // 0'); mi_lm=$(printf '%s' "$mi" | jq -r '.lastModified // empty')
+                  mi_age=999999; [ -n "$mi_lm" ] && mi_age=$(( $(date +%s) - $(date -d "$mi_lm" +%s) ))
+                  if [ "${mi_sz:-0}" -ge 2000000 ] && [ "$mi_age" -le 93600 ]; then
+                    check myinvoice   "src/myinvoice-backups/daily/db/"      15000 93600 "$PUSH_MYINVOICE"     # ~90 KB daily 03:45
+                  else
+                    echo "  myinvoice: data tarball UNHEALTHY (size=${mi_sz:-0}B age=$((mi_age/60))m) -> withholding ping; Kuma will alert"
+                  fi
                   check namosocks-db "src/namosocks-backups/db/"          600000 93600 "$PUSH_NAMOSOCKS_DB"  # ~1.3 MB daily 03:00
                   check namosocks-wp "src/namosocks-backups/wp-content/" 50000000 93600 "$PUSH_NAMOSOCKS_WP" # ~118 MB daily 03:00
                   check namo-n8n    "src/namosocks-backups/n8n/"            7000 93600 "$PUSH_NAMO_N8N"      # ~15 KB daily 03:45

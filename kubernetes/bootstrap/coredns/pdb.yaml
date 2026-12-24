@@ -1,0 +1,13 @@
+# CLSTR-9 (2026-12-24): CoreDNS runs 2 replicas (hpa.yaml min=max=2) but had no PDB, so a careless
+# drain could take both and cut cluster DNS. maxUnavailable 1 (not minAvailable 1) so a drain is
+# never blocked while both replicas are up — it just has to move them one at a time.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: coredns
+  namespace: kube-system
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      k8s-app: kube-dns

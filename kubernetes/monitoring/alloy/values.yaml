@@ -123,6 +123,17 @@ alloy:
       loki.process "pods" {
         forward_to = [loki.write.default.receiver]
         stage.cri { }
+        // SEC-50 (2026-12-24): Alertmanager logs failed Telegram notifies with the full URL,
+        // i.e. the live bot token -> redact before it reaches Loki.
+        stage.replace {
+          expression = "api\\.telegram\\.org/bot(\\d+:[A-Za-z0-9_-]+)"
+          replace    = "<REDACTED>"
+        }
+        // SEC-47 (2026-12-24): MinIO/silo startup banner prints RootUser/RootPass in plain text.
+        stage.replace {
+          expression = "Root(?:User|Pass):\\s*(\\S+)"
+          replace    = "<REDACTED>"
+        }
       }
 
       // ---- 2. syslog ----
