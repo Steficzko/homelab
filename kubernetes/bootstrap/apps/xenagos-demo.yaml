@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: xenagos-demo
+  namespace: argocd
+spec:
+  project: default
+  # DEMO = public demo.xenagos.vip (owner 24 Dec): PRAGA_DEMO=1, invented guests only, own tunnel, no Access.
+  # Secrets (*.sops.yaml) are applied server-side by hand.
+  source:
+    repoURL: https://github.com/Steficzko/homelab.git
+    targetRevision: HEAD
+    path: kubernetes/apps/xenagos-demo
+    directory:
+      recurse: true
+      exclude: '*.sops.yaml'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: xenagos-demo
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
