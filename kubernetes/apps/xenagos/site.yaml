@@ -18,7 +18,6 @@ spec:
           env:
             - { name: PRAGA_DOMAIN, value: xenagos.vip }
             - { name: PRAGA_ALLOW, value: "10.42.0.0/16" }
-            - { name: PRAGA_GPLACES_PROXY, value: "http://praga-places:8790" }   # city-page stars/photos; no key here
           volumeMounts: [{ name: tmp, mountPath: /tmp }]
           readinessProbe: { tcpSocket: { port: http }, periodSeconds: 10 }
           livenessProbe: { tcpSocket: { port: http }, periodSeconds: 30, failureThreshold: 4 }
