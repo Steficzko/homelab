@@ -30,14 +30,15 @@ spec:
       initContainers:
         # Page JS is baked into the built pages on the PVC: every rollout re-bakes them with this image's code.
         - name: refresh-pages
-          image: ghcr.io/steficzko/praga-guides:sha-e2f6a67acc71ae33f668aa44054b7459806df6ca@sha256:4215bd3ebc5211670ddb1ba242c2af41ffc2dbd17e1d7f494bf487f3fe0072e9
+          image: ghcr.io/steficzko/praga-guides:sha-2965acb8e9439f9744c046da8a7f773f48af3061@sha256:95f0635f42d801e1f975615a6d5c55750ee6b0786915ccbfc7f8f095b066b3e6
           command: [sh, -c, 'cd /app && python3 -m praga.page --refresh /data/guides/*/*.html']
+          env: [{ name: PRAGA_MIC_DIR, value: /data/mic }]   # Microphone content (#187), outside the served /data/guides
           volumeMounts: [{ name: data, mountPath: /data }, { name: tmp, mountPath: /tmp }]
           resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }
           securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
       containers:
         - name: praga
-          image: ghcr.io/steficzko/praga-guides:sha-e2f6a67acc71ae33f668aa44054b7459806df6ca@sha256:4215bd3ebc5211670ddb1ba242c2af41ffc2dbd17e1d7f494bf487f3fe0072e9
+          image: ghcr.io/steficzko/praga-guides:sha-2965acb8e9439f9744c046da8a7f773f48af3061@sha256:95f0635f42d801e1f975615a6d5c55750ee6b0786915ccbfc7f8f095b066b3e6
           ports: [{ name: http, containerPort: 8900 }]
           env:
             - { name: PRAGA_DOMAIN, value: xenagos.vip }
@@ -48,6 +49,7 @@ spec:
               valueFrom: { secretKeyRef: { name: praga-turnstile, key: site, optional: true } }
             - name: PRAGA_TURNSTILE_SECRET
               valueFrom: { secretKeyRef: { name: praga-turnstile, key: secret, optional: true } }
+            - { name: PRAGA_MIC_DIR, value: /data/mic }
           volumeMounts: [{ name: data, mountPath: /data }, { name: tmp, mountPath: /tmp }]
           # HTTP on the guest front page (static, no data): a hung handler fails these, an open socket alone does not.
           readinessProbe:
