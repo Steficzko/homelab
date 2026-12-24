@@ -125,6 +125,6 @@ spec:
                         done
                         echo "  backup $name state=$s error=$(kubectl get backup "$name" -o jsonpath='{.status.error}')"
                         # the backup lives in the target now; the on-disk snapshot is never pruned by daily-backup
-                        [ "$s" = Completed ] && kubectl delete snapshot "$name" --wait=false
+                        if [ "$s" = Completed ]; then kubectl delete snapshot "$name" --wait=false; fi
                       done
                   echo "catch-up finished"
