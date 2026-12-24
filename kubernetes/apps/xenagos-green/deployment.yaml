@@ -17,6 +17,7 @@ spec:
           image: ghcr.io/steficzko/praga-guides:main
           imagePullPolicy: Always
           command: [sh, -c, 'cd /app && ls /data/guides/*/*.html >/dev/null 2>&1 || exit 0; python3 -m praga.page --refresh /data/guides/*/*.html']
+          env: [{ name: PRAGA_MIC_DIR, value: /data/mic }]   # Microphone content (#187), outside the served /data/guides
           volumeMounts: [{ name: data, mountPath: /data }, { name: tmp, mountPath: /tmp }]
           resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }
           securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
@@ -33,6 +34,7 @@ spec:
             # Cloudflare's published Turnstile TEST keys (always pass): the whole green host is behind Access, so tests can log in
             - { name: PRAGA_TURNSTILE_SITE, value: 1x00000000000000000000AA }
             - { name: PRAGA_TURNSTILE_SECRET, value: 1x0000000000000000000000000000000AA }
+            - { name: PRAGA_MIC_DIR, value: /data/mic }
           volumeMounts: [{ name: data, mountPath: /data }, { name: tmp, mountPath: /tmp }]
           readinessProbe:
             httpGet: { path: /, port: http, httpHeaders: [{ name: Host, value: stefanos-green.xenagos.vip }] }
