@@ -27,7 +27,7 @@ spec:
           restartPolicy: Never
           initContainers:
             - name: fetch
-              image: nixery.dev/shell/minio-client/curl/jq@sha256:06f2e7ad141e31f4f29809da337f6430b852db47f8786c1e24de2cf1e88be5f6
+              image: ghcr.io/steficzko/backup-tools:20261224@sha256:edc15fe592ad8643e2b1494881520bb4b9082a9ab9a96e1aa11cebf2e92d938f
               imagePullPolicy: IfNotPresent
               envFrom:
                 - secretRef: { name: minio-replication-secret }   # SRC_ = Prague MinIO, read on app-backups
