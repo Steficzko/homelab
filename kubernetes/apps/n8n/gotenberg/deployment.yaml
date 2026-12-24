@@ -36,7 +36,11 @@ spec:
             # attacker input. Unraid, pve and the cluster all sit inside these ranges on purpose.
             # Single backslashes: this is a plain YAML scalar, so \\. reached Gotenberg as a literal
             # backslash and the list matched nothing until 2026-12-24 (Chromium rendered 192.168.1.100).
-            - --chromium-deny-list=^https?://(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.|127\.|0\.0\.0\.0|localhost|\[::1\]|[^/]*\.(svc|cluster\.local|local|internal|lan|home)(:|/|$))
+            # The list replaces Gotenberg's default (^file:(?!//\/tmp/).*), so that is kept first.
+            # deny-private-ips resolves the host once and checks the IP: a regex alone loses to a public
+            # name with a private A record (DNS rebinding). netpol.yaml blocks private egress as well.
+            - --chromium-deny-private-ips=true
+            - --chromium-deny-list=^file:(?!//\/tmp/).*|^https?://(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.|127\.|0\.0\.0\.0|localhost|\[::1\]|[^/]*\.(svc|cluster\.local|local|internal|lan|home)(:|/|$))
           ports:
             - containerPort: 3000
           resources:
