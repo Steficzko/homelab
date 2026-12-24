@@ -179,3 +179,8 @@ alloy:
           url = "http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push"
         }
       }
+
+# 2026-12-24 Trivy: chart 1.17.0 default config-reloader v0.94.2 (HIGH 5); v0.96.0 = what kube-prometheus-stack runs, scans clean
+configReloader:
+  image:
+    tag: v0.96.0@sha256:02d6d5a3370df886addab82bc6c117c7b103899964e886d919a12bdd3a775a2d

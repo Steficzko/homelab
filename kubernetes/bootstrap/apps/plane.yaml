@@ -128,7 +128,7 @@ spec:
             # 2026-11-10: server moved to pgsty/silo, the maintained MinIO fork (ADR-050 draft;
             # same on-disk format, MINIO_* env honoured). Public on Docker Hub, so it pulls
             # normally — the node-local tar/pin above only matters for image_mc now.
-            image: docker.io/pgsty/silo:RELEASE.2026-11-09T00-00-00Z@sha256:08ce1505b5eacefbad1ca07159b242b9ce045a11c2817e3bc257b25f77bbc02d
+            image: docker.io/pgsty/silo:RELEASE.2026-12-16T00-00-00Z@sha256:e4c99e238f95c277084ff4ea3d1767cda5cd53739d1405d86f5bb6cfa5022d8f
             image_mc: docker.io/minio/mc@sha256:a7fe349ef4bd8521fb8497f55c6042871b2ae640607cf99d9bede5e9bdf11727
             storageClass: longhorn
             # Was 20Gi, holding 4.9 MB. A StatefulSet volumeClaimTemplate is

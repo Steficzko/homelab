@@ -24,7 +24,7 @@ spec:
         - name: myinvoice
           # Digest-pinned. Upstream's own compose says to pin a version in
           # production; :latest would silently roll an invoicing app.
-          image: ghcr.io/radekhulan/myinvoice:4.59.6@sha256:1ff86ae4ac0872ebc430d1c8e177b7bcfde88be02dfd76f29967636a915a41df
+          image: ghcr.io/radekhulan/myinvoice:4.60.0@sha256:619939c609ef17e193ff40aff9950e6e329de40afc574114663d09f272a897bd
           # The PDF page footer is hardcoded to the vendor credit (MIT, removal
           # allowed). Swap it for the supplier's "Zápis v rejstříku" text and drop
           # that field's second copy under the body. ponytail: sed on the image's
