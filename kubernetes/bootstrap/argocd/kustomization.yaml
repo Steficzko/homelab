@@ -109,3 +109,24 @@ patches:
       - op: add
         path: /spec/template/spec/containers/0/resources
         value: {requests: {memory: 128Mi, cpu: 10m}}     # p95 115Mi
+  # CLSTR-15/CLSTR-6 (2026-12-24): the rest of argocd was BestEffort. 7d p95 in comments.
+  - target: {kind: Deployment, name: argocd-server}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/resources
+        value: {requests: {memory: 96Mi, cpu: 10m}}      # p95 70Mi
+  - target: {kind: Deployment, name: argocd-applicationset-controller}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/resources
+        value: {requests: {memory: 64Mi, cpu: 10m}}      # p95 49Mi
+  - target: {kind: Deployment, name: argocd-notifications-controller}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/resources
+        value: {requests: {memory: 144Mi, cpu: 10m}}     # p95 120Mi
+  - target: {kind: Deployment, name: argocd-redis}
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/resources
+        value: {requests: {memory: 64Mi, cpu: 10m}}      # p95 40Mi
