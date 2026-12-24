@@ -1,11 +1,6 @@
-# kube-prometheus-stack Helm values
-# Chart: prometheus-community/kube-prometheus-stack v85.0.3 (Prometheus Operator v0.90.1)
-# Installed: helm install kube-prometheus-stack prometheus-community/kube-prometheus-stack \
-#              -n monitoring --create-namespace -f values.yaml
-#
-# Includes: Prometheus, Grafana, Alertmanager, node-exporter, kube-state-metrics
-# Access: kubectl port-forward -n monitoring svc/kube-prometheus-stack-grafana 3000:80
-# Default Grafana credentials: admin / prom-operator (change after first login)
+# kube-prometheus-stack Helm values — deployed by ArgoCD (kubernetes/bootstrap/apps/monitoring.yaml
+# holds the chart version). Includes Prometheus, Grafana, Alertmanager, node-exporter,
+# kube-state-metrics. Grafana admin credentials come from an existingSecret, not chart defaults.
 
 # K3s bundles controller-manager/scheduler/proxy/etcd into one process and does not
 # expose them as separate scrape targets, so kube-prometheus-stack's default
