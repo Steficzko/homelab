@@ -25,7 +25,7 @@ spec:
                     operator: DoesNotExist
       containers:
         - name: gotenberg
-          image: gotenberg/gotenberg:8.40.0@sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+          image: gotenberg/gotenberg:9.16.0@sha256:bb1516dc41ef6cfdea4a38101db56613d21238c6e7bd4cc0066c054a83634c1d
           args:
             - gotenberg
             - --api-timeout=30s
@@ -34,7 +34,9 @@ spec:
             # ADR-038: the brain sends it user-supplied URLs. Chromium must never fetch private
             # ranges (RFC1918, CGNAT/tailnet, loopback) or cluster/LAN DNS names — a pasted link is
             # attacker input. Unraid, pve and the cluster all sit inside these ranges on purpose.
-            - --chromium-deny-list=^https?://(10\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.|192\\.168\\.|100\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\\.|127\\.|0\\.0\\.0\\.0|localhost|\\[::1\\]|[^/]*\\.(svc|cluster\\.local|local|internal|lan|home)(:|/|$))
+            # Single backslashes: this is a plain YAML scalar, so \\. reached Gotenberg as a literal
+            # backslash and the list matched nothing until 2026-12-24 (Chromium rendered 192.168.1.100).
+            - --chromium-deny-list=^https?://(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.|127\.|0\.0\.0\.0|localhost|\[::1\]|[^/]*\.(svc|cluster\.local|local|internal|lan|home)(:|/|$))
           ports:
             - containerPort: 3000
           resources:
