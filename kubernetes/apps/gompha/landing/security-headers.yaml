@@ -5,7 +5,7 @@
 # Uses more_set_headers, so it fires even though TLS terminates at Cloudflare
 # and the tunnel reaches ingress over HTTP — which is exactly why the
 # controller's own `hsts:` setting never produced a header here
-# (infrastructure/ingress-nginx/values.yaml).
+# (was infrastructure/ingress-nginx/values.yaml — removed 2026-12-24 with ingress-nginx; see git history).
 #
 # Verified 2026-08-19: a GET on gompha.com returned no HSTS, no CSP, no
 # X-Frame-Options and no nosniff — only `server: cloudflare`. Recon run 1 called
@@ -28,7 +28,7 @@ data:
   Permissions-Policy: "geolocation=(), microphone=(), camera=(), payment=(), usb=()"
 
   # One year, includeSubDomains, NO preload — preload is an owner decision and
-  # effectively irreversible (see infrastructure/ingress-nginx/values.yaml).
+  # effectively irreversible (see the removed infrastructure/ingress-nginx/values.yaml in git history).
   #
   # includeSubDomains on the APEX is the consequential half: it binds every
   # hostname under gompha.com, and every one of them is already Cloudflare-

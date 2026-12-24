@@ -25,9 +25,6 @@ spec:
   ingress:
     # public surface, via the cluster ingress controller only
     - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: ingress-nginx
         - namespaceSelector:   # Traefik (CLSTR-29); nginx kept until it is removed
             matchLabels:
               kubernetes.io/metadata.name: traefik

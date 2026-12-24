@@ -15,9 +15,6 @@ spec:
   ingress:
     - from:
         - podSelector: {}                      # penpot <-> penpot
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: ingress-nginx   # CF-gated public entry
         - namespaceSelector:   # Traefik (CLSTR-29); nginx kept until it is removed
             matchLabels:
               kubernetes.io/metadata.name: traefik
