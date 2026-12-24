@@ -25,3 +25,5 @@ ports:
 endpoints:
   - addresses:
       - 192.168.10.10
+    conditions:
+      ready: true

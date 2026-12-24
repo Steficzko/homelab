@@ -1,0 +1,35 @@
+# APPS-16/APPS-23: the chart names its migrator Job plane-api-migrate-{{ .Release.Revision }},
+# and Argo renders Revision=1 forever, so a planeVersion bump never migrated. This PreSync hook
+# runs the chart's own migrator on every sync, before the new api pods roll; Django migrate is
+# idempotent (about 15 s when nothing is pending).
+# BUMP THIS WITH planeVersion in kubernetes/bootstrap/apps/plane.yaml (Renovate skips this image).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: plane-migrate-hook
+  namespace: plane
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 900
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: plane   # NetworkPolicy: reach pgdb/redis/rabbitmq
+        app.name: plane-migrate-hook
+    spec:
+      restartPolicy: Never
+      serviceAccountName: plane-srv-account
+      containers:
+        - name: migrate
+          image: artifacts.plane.so/makeplane/plane-backend:v1.5.3
+          command: ["./bin/docker-entrypoint-migrator.sh"]
+          envFrom:
+            - configMapRef: {name: plane-app-vars}
+            - secretRef: {name: plane-app-secret}
+            - secretRef: {name: plane-docstore-secret}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 1Gi}

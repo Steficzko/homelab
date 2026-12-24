@@ -184,6 +184,13 @@
         "kubernetes/apps/elwanycomp/production/**"
       ],
       "enabled": false
+    },
+    {
+      "description": "Plane migrate hook image moves with planeVersion in bootstrap/apps/plane.yaml (APPS-16)",
+      "matchFileNames": [
+        "kubernetes/apps/plane/migrate-hook.yaml"
+      ],
+      "enabled": false
     }
   ]
 }

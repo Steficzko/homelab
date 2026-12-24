@@ -143,6 +143,19 @@ spec:
               backup target; Greece holds the offsite copy. Check the box itself
               before assuming this is a monitoring fault.
 
+        # STOR-46: rpcbind died on 2026-10-09 while node-exporter stayed up, so NASOffline never
+        # fired; pods noticed 45 min later. Probe nfs-prague (blackbox tcp_connect) checks 2049 + 111.
+        - alert: NASNfsDown
+          expr: probe_success{job="nfs-prague"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Prague Unraid NFS port {{ $labels.instance }} is not answering"
+            description: >-
+              17 NFS PVs hang on this. rpcbind dead on boot is the usual cause: `rpcinfo -p` on
+              192.168.1.100, then `/etc/rc.d/rc.rpc restart` (reference_unraid_rpcbind_trap).
+
         # 2026-11-28: the flat 60 C fired on repy's CPU package at 71 C (crit 105) under
         # ordinary VM load, a false alarm. Now 75% of each sensor's own rated crit, the
         # same idea as the critical tier below: CPU about 79 C, NVMe about 71 C. Sensors
@@ -239,6 +252,22 @@ spec:
             description: >-
               Bad sectors are increasing. One step is noise; a steady climb means the disk is
               going. `smartctl -a /dev/{{ $labels.device }}` on the NAS, and plan a replacement.
+        # STOR-69: disk4 on Prague went disabled 2026-11-06 after cable trouble; CRC errors are the
+        # early sign of a bad SATA cable, before Unraid kicks the disk out of the array.
+        # ponytail: CRC only. A disabled array disk has no metric yet (needs a textfile export
+        # of /var/local/emhttp/disks.ini on each Unraid).
+        - alert: UnraidDiskCrcErrorsGrowing
+          expr: >-
+            increase(smartctl_device_attribute{job="unraid-smartctl",attribute_value_type="raw",
+              attribute_name="UDMA_CRC_Error_Count"}[1h]) > 0
+          for: 0m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.instance }} {{ $labels.device }}: UDMA CRC errors grew in the last hour"
+            description: >-
+              CRC errors are link errors, almost always the SATA cable or backplane, not the disk.
+              Reseat or swap the cable before Unraid disables the disk on a write error.
         - alert: UnraidNvmeMediaErrors
           expr: increase(smartctl_device_media_errors{job="unraid-smartctl"}[1d]) > 0
           for: 0m
@@ -767,3 +796,46 @@ spec:
               The data is still on disk and still uses Longhorn space. Check what the PVC was
               (`kubectl get pv {{ $labels.persistentvolume }} -o yaml`, spec.claimRef), then
               re-bind it or remove the PV and its Longhorn volume by hand.
+
+    # CLSTR-7: things that were broken for weeks with nobody told (bjj at 0 replicas for 33 days,
+    # whisper-ckb with 0 endpoints for 57). Deliberately idle: xenagos/praga-places (scaled to 0
+    # by its project) and longhorn-conversion-webhook (no pods since Longhorn 1.10).
+    - name: estate-workloads
+      rules:
+        - alert: DeploymentScaledToZero
+          expr: kube_deployment_spec_replicas{deployment!="praga-places"} == 0
+          for: 24h
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.deployment }} has been at 0 replicas for a day"
+            description: >-
+              Either scale it back up, delete it from git, or add it to the exclusion in this rule
+              if 0 is the intended state.
+        - alert: ServiceNoReadyEndpoints
+          expr: >-
+            count by (namespace, endpointslice) (kube_endpointslice_info{endpointslice!~"praga-places-.*|longhorn-conversion-webhook-.*"})
+            unless on (namespace, endpointslice) kube_endpointslice_endpoints{ready="true"}
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.endpointslice }} has no ready endpoints"
+            description: >-
+              The Service answers nothing. Selector-matched: check the pods (`kubectl -n
+              {{ $labels.namespace }} get pods`). Hand-made slice: it needs conditions.ready: true.
+        # Limits >250% of allocatable means an ordinary traffic spike can OOM-kill the node.
+        # ponytail: w2 sits at ~220% today (CLSTR-28), so 2.5 flags drift, not the known state;
+        # lower to 1.5 once CLSTR-28 rebalances.
+        - alert: NodeMemoryLimitsOvercommitted
+          expr: >-
+            sum by (node) (kube_pod_container_resource_limits{resource="memory"})
+            / sum by (node) (kube_node_status_allocatable{resource="memory"}) > 2.5
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.node }} memory limits are {{ $value | humanizePercentage }} of allocatable"
+            description: >-
+              If every pod used its limit the node would OOM. Move workloads off this node or
+              lower limits (CLSTR-28).
