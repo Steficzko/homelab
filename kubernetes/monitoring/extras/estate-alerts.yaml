@@ -259,7 +259,7 @@ spec:
         - alert: UnraidDiskCrcErrorsGrowing
           expr: >-
             increase(smartctl_device_attribute{job="unraid-smartctl",attribute_value_type="raw",
-              attribute_name="UDMA_CRC_Error_Count"}[1h]) > 0
+              attribute_name=~"(UDMA_)?CRC_Error_Count"}[1h]) > 0
           for: 0m
           labels:
             severity: warning
@@ -823,13 +823,28 @@ spec:
             summary: "{{ $labels.namespace }}/{{ $labels.endpointslice }} has no ready endpoints"
             description: >-
               The Service answers nothing. Selector-matched: check the pods (`kubectl -n
-              {{ $labels.namespace }} get pods`). Hand-made slice: it needs conditions.ready: true.
+              {{ $labels.namespace }} get pods`). Hand-made slice: it needs conditions.ready: true
+              (its backend health is the external-backends probe, ExternalBackendDown).
+        - alert: ExternalBackendDown
+          expr: probe_success{job="external-backends"} == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "External backend {{ $labels.instance }} is not answering"
+            description: >-
+              A hand-made EndpointSlice points at this host:port (see blackbox-lan-probes.yaml), and
+              its Service now sends traffic into nothing. Check the ML host/VM before the app.
         # Limits >250% of allocatable means an ordinary traffic spike can OOM-kill the node.
+        # Finished Job pods are left out: their limits are no risk and added ~4 GiB on w2.
         # ponytail: w2 sits at ~220% today (CLSTR-28), so 2.5 flags drift, not the known state;
         # lower to 1.5 once CLSTR-28 rebalances.
         - alert: NodeMemoryLimitsOvercommitted
           expr: >-
-            sum by (node) (kube_pod_container_resource_limits{resource="memory"})
+            sum by (node) (
+              kube_pod_container_resource_limits{resource="memory"}
+              * on (namespace, pod) group_left () (max by (namespace, pod) (kube_pod_status_phase{phase=~"Running|Pending"}) == 1)
+            )
             / sum by (node) (kube_node_status_allocatable{resource="memory"}) > 2.5
           for: 1h
           labels:

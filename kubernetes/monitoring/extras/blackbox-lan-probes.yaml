@@ -1,0 +1,44 @@
+# STOR-46 (nfs-prague) and CLSTR-7 (external-backends, below): TCP probe on Prague Unraid NFS (2049) and rpcbind (111), alert NASNfsDown in
+# estate-alerts.yaml. Uses the blackbox-exporter from blackbox-elwanycomp.yaml and its
+# built-in tcp_connect module.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: nfs-prague
+  namespace: monitoring
+  labels: {release: kube-prometheus-stack}
+spec:
+  jobName: nfs-prague
+  interval: 30s
+  module: tcp_connect
+  prober: {url: blackbox-exporter.monitoring.svc:9115}
+  targets:
+    staticConfig:
+      labels: {site: prague}
+      static:
+        - 192.168.1.100:2049
+        - 192.168.1.100:111
+---
+# CLSTR-7: the hand-made EndpointSlices (ai/ollama-gpu, ai/whisper-ryzen, ai/whisper-daedalus,
+# immich/immich-ml-daedalus, immich/immich-ml-unraid) state conditions.ready: true by hand, so
+# ServiceNoReadyEndpoints can never see their backend die. This probe is their health check;
+# alert ExternalBackendDown. Keep the list in step with those slices.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: external-backends
+  namespace: monitoring
+  labels: {release: kube-prometheus-stack}
+spec:
+  jobName: external-backends
+  interval: 60s
+  module: tcp_connect
+  prober: {url: blackbox-exporter.monitoring.svc:9115}
+  targets:
+    staticConfig:
+      static:
+        - 192.168.1.224:11434   # ai/ollama-gpu
+        - 192.168.1.225:8000    # ai/whisper-ryzen
+        - 192.168.10.10:8000    # ai/whisper-daedalus
+        - 192.168.10.10:3003    # immich/immich-ml-daedalus
+        - 192.168.1.100:3003    # immich/immich-ml-unraid
