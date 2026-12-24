@@ -21,6 +21,8 @@ spec:
       helm:
         releaseName: headlamp
         valuesObject:
+          resources:
+            requests: {memory: 96Mi, cpu: 10m}   # CLSTR-15: 7d p95 70Mi
           config:
             unsafeUseServiceAccountToken: false
           serviceAccount:

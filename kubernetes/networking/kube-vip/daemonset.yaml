@@ -45,6 +45,8 @@ spec:
               value: "true"
             - name: lb_class_only
               value: "true"
+          resources:
+            requests: {memory: 32Mi, cpu: 10m}   # CLSTR-6: was BestEffort, first to be evicted; 7d p95 25Mi
           securityContext:
             capabilities:
               add:

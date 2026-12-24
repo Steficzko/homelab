@@ -57,6 +57,11 @@ spec:
                 cpu: 100m
               limits:
                 memory: 1536Mi   # chart 1.17 exporter OOMKilled at 768Mi on start (2026-12-17)
+          adminConsole:
+            resources:
+              requests:
+                memory: 128Mi   # CLSTR-15: 7d p95 110Mi
+                cpu: 10m
           mcp:
             resources:
               requests:

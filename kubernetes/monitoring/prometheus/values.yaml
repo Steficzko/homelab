@@ -31,6 +31,8 @@ kubeEtcd:
 #     queries; those are rewritten to the node names in the same commit.
 # Landing any of these three alone leaves broken panels.
 prometheus-node-exporter:
+  resources:
+    requests: {memory: 48Mi, cpu: 10m}   # CLSTR-15: 7d p95 42Mi
   prometheus:
     monitor:
       relabelings:
@@ -191,6 +193,8 @@ grafana:
   # moves them out of (General) in one line instead of 25 patches. They are all
   # Kubernetes internals, so they share one folder.
   sidecar:
+    resources:
+      requests: {memory: 96Mi, cpu: 10m}   # CLSTR-15: both sidecars, 7d p95 81Mi / 79Mi
     dashboards:
       folderAnnotation: grafana_folder
       annotations:
@@ -676,7 +680,17 @@ alertmanager:
 # Jobs. Those hooks (hook-delete-policy hook-succeeded) vanish the moment they finish and Argo
 # waits forever on "kube-prometheus-stack-admission-create" (seen 2026-10-31 and 2026-12-24 on the
 # 96.9.5 bump). helm template verified: Jobs -> 2 Certificates + 2 Issuers.
+kube-state-metrics:
+  resources:
+    requests: {memory: 64Mi, cpu: 10m}   # CLSTR-15: 7d p95 53Mi
+
 prometheusOperator:
+  # CLSTR-15: operator, its config-reloader (prometheus + alertmanager pods) and KSM had no request.
+  resources:
+    requests: {memory: 48Mi, cpu: 10m}     # 7d p95 39Mi
+  prometheusConfigReloader:
+    resources:
+      requests: {memory: 48Mi, cpu: 10m}   # 7d p95 31Mi
   admissionWebhooks:
     certManager:
       enabled: true

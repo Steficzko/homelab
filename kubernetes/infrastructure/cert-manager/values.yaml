@@ -1,7 +1,13 @@
 crds:
   enabled: true
 
-# Request = 14d p95 117Mi, 2026-10-18 (CLSTR-15). ponytail: webhook + cainjector
-# (~70Mi each) left BestEffort; add if CLSTR-6 eviction order matters.
+# Request = 14d p95 117Mi, 2026-10-18 (CLSTR-15).
 resources:
   requests: {memory: 128Mi, cpu: 10m}
+# CLSTR-6 (2026-12-24): webhook and cainjector were BestEffort. 7d p95 17Mi / 53Mi.
+webhook:
+  resources:
+    requests: {memory: 32Mi, cpu: 10m}
+cainjector:
+  resources:
+    requests: {memory: 64Mi, cpu: 10m}
