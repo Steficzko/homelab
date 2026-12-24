@@ -73,7 +73,7 @@ spec:
             fsGroup: 1001
           initContainers:
             - name: copy-mc
-              image: ghcr.io/steficzko/mc:RELEASE.2025-08-13T08-35-41Z@sha256:fc471559bd4d9a058985680ce49771626405886eebabaee6b7d5d1265c8ef823   # Steficzko/mc-image; was a GitHub download per run — github.com 504ed the nixery curl 2026-11-08
+              image: ghcr.io/steficzko/mc:RELEASE.2025-08-13T08-35-41Z@sha256:bf541e52bc15ac95e123184c0dd04ac420acfec0e5697737b5c33b03c4bf82f2   # Steficzko/mc-image; was a GitHub download per run — github.com 504ed the nixery curl 2026-11-08
               imagePullPolicy: IfNotPresent   # digest-only refs default to Always; nixery outage 2026-10-14 (STOR-51)
               securityContext:
                 runAsUser: 0                  # mc is 0711 root-owned; need root to read+copy it
