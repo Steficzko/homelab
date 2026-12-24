@@ -42,7 +42,6 @@ spec:
           env:
             - { name: PRAGA_DOMAIN, value: xenagos.vip }
             - { name: PRAGA_TG_BOT, value: Xenagos_bot }
-            - { name: PRAGA_GPLACES_PROXY, value: "http://praga-places:8790" }   # no key here: the proxy holds it   # username only: the Settings "Connect Telegram" row (GUIDE-17); no token here
             # Pod network (narrowed to cloudflared-xenagos by the NetworkPolicy) + the 5 node IPs for kubelet probes.
             - { name: PRAGA_ALLOW, value: "10.42.0.0/16,192.168.1.201/32,192.168.1.202/32,192.168.1.203/32,192.168.1.204/32,192.168.1.205/32" }
             - name: PRAGA_TURNSTILE_SITE

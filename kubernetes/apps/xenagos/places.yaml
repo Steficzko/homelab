@@ -8,7 +8,7 @@ metadata:
   name: praga-places
   namespace: xenagos
 spec:
-  replicas: 1
+  replicas: 0   # owner 24 Dec: Google API disconnected entirely; no stars proxy
   strategy: { type: Recreate }
   selector:
     matchLabels: { app: praga-places }
