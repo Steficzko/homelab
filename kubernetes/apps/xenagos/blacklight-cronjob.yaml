@@ -27,7 +27,7 @@ spec:
           securityContext: { runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
           containers:
             - name: blacklight
-              image: ghcr.io/steficzko/praga-guides:sha-2965acb8e9439f9744c046da8a7f773f48af3061@sha256:95f0635f42d801e1f975615a6d5c55750ee6b0786915ccbfc7f8f095b066b3e6
+              image: ghcr.io/steficzko/praga-guides:sha-d512bd1f77af58d7fb833319215409b3d1b60298@sha256:a7a6a7f503e2ed12299c63c09192e23679336d6f68ae3f86ebd5f26aaacfe59f
               command: [python3, -m, praga.blacklight, --out, /data/trips/schedule-blacklight.json]
               volumeMounts: [{ name: data, mountPath: /data }]
               resources: { requests: { cpu: 5m, memory: 32Mi }, limits: { memory: 128Mi } }
