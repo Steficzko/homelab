@@ -90,7 +90,7 @@ services:
   # Its Cloudflare ingress: demo/blanca/*.gompha.com -> http://clinic-spa:8080,
   # auto.gompha.com -> http://n8n:5678. DNS is flipped to it by the failover script.
   cloudflared:
-    image: cloudflare/cloudflared:2026.11.0@sha256:b94b96edf2c9c4360f8879c8580cfaa99077f19c849ec595ca2f711b27d4f344
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
     container_name: gompha-failover-cloudflared
     restart: unless-stopped
     profiles: ["failover"]
