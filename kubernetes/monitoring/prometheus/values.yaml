@@ -676,3 +676,12 @@ alertmanager:
       # wording, mute the generic one while it fires.
       - source_matchers: ['alertname = "PVEExporterDown"']
         target_matchers: ['alertname = "TargetDown"', 'job = "pve-exporter"']
+
+# 2026-12-24: admission-webhook certs via cert-manager instead of the chart's create/patch hook
+# Jobs. Those hooks (hook-delete-policy hook-succeeded) vanish the moment they finish and Argo
+# waits forever on "kube-prometheus-stack-admission-create" (seen 2026-10-31 and 2026-12-24 on the
+# 96.9.5 bump). helm template verified: Jobs -> 2 Certificates + 2 Issuers.
+prometheusOperator:
+  admissionWebhooks:
+    certManager:
+      enabled: true
