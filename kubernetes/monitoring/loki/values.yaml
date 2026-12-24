@@ -101,6 +101,11 @@ bloomGateway:
 
 # Requests = 14d p95 (2026-10-18); these three had none.
 sidecar:
+  image:                                   # 2026-12-24 Trivy: chart default docker.io k8s-sidecar 2.5.0 = CRIT 2 / HIGH 44; 2.18.1 scans clean (same as grafana sidecars)
+    registry: quay.io
+    repository: kiwigrid/k8s-sidecar
+    tag: 2.18.1
+    sha: 5ad9e6ff618ac86426de929a17837bdd049375601a74566b3fd22f1f9a6214da
   resources:
     requests: {memory: 96Mi, cpu: 10m}     # loki-sc-rules p95 89Mi
 lokiCanary:
