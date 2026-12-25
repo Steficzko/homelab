@@ -30,7 +30,7 @@ spec:
       initContainers:
         # Page JS is baked into the built pages on the PVC: every rollout re-bakes them with this image's code.
         - name: refresh-pages
-          image: ghcr.io/steficzko/praga-guides:sha-c986df8e83e851fff1f45c1f729f319e471b80a6@sha256:07d06106564c79ad6c9d89f2ae1889a39f76bc1e21abf681c974eb34f54938e3
+          image: ghcr.io/steficzko/praga-guides:sha-17d224e5e8a427d44f707ec04f9df563b4ca20c5@sha256:a50d14d61e388da9f04c5b756ec178b89a972bbe517726ae721ecf5b5635d91a
           command: [sh, -c, 'cd /app && python3 -m praga.page --refresh /data/guides/*/*.html']
           env: [{ name: PRAGA_MIC_DIR, value: /data/mic }]   # Microphone content (#187), outside the served /data/guides
           volumeMounts: [{ name: data, mountPath: /data }, { name: tmp, mountPath: /tmp }]
@@ -38,7 +38,7 @@ spec:
           securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
       containers:
         - name: praga
-          image: ghcr.io/steficzko/praga-guides:sha-c986df8e83e851fff1f45c1f729f319e471b80a6@sha256:07d06106564c79ad6c9d89f2ae1889a39f76bc1e21abf681c974eb34f54938e3
+          image: ghcr.io/steficzko/praga-guides:sha-17d224e5e8a427d44f707ec04f9df563b4ca20c5@sha256:a50d14d61e388da9f04c5b756ec178b89a972bbe517726ae721ecf5b5635d91a
           ports: [{ name: http, containerPort: 8900 }]
           env:
             - { name: PRAGA_DOMAIN, value: xenagos.vip }
