@@ -34,7 +34,7 @@ spec:
           command: [sh, -c, 'cd /app && python3 -m praga.page --refresh /data/guides/*/*.html']
           env: [{ name: PRAGA_MIC_DIR, value: /data/mic }]   # Microphone content (#187), outside the served /data/guides
           volumeMounts: [{ name: data, mountPath: /data }, { name: tmp, mountPath: /tmp }]
-          resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }
+          resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 512Mi } }
           securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
       containers:
         - name: praga
@@ -62,7 +62,7 @@ spec:
             failureThreshold: 4
           resources:
             requests: { cpu: 20m, memory: 64Mi }
-            limits: { memory: 256Mi }
+            limits: { memory: 512Mi }
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
