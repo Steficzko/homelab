@@ -27,7 +27,7 @@ spec:
           securityContext: { runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
           containers:
             - name: notify
-              image: ghcr.io/steficzko/praga-guides:sha-d85b483f554d0561d4e3867f186e5f22a1b7dfa9@sha256:8c61aa2425a6cb65a3a8600190362771a355e85c4ad6420a8e03a4b3254b1064
+              image: ghcr.io/steficzko/praga-guides:sha-fbfa04e924c3842e1ff9b2ef870d224a5efb3b34@sha256:96d7508bb42a8f536bb8db24aab14655cc9e4266852053675f8952344c4bb277
               envFrom: [{ secretRef: { name: praga-telegram } }, { secretRef: { name: praga-telegram-guides, optional: true } }]   # TG_TOKEN TG_CHAT (alerts bot) + PRAGA_TG_GUIDE_BOT_TOKEN (@Xenagos_bot, GUIDE-17)
               env: [{ name: PRAGA_TG_BOT, value: Xenagos_bot }]
               command: [python3, -m, praga.tg, --dir, /data/guides]   # GUIDE-17: links guides' chats, each guide's events to its own chat; ops alerts to the owner
