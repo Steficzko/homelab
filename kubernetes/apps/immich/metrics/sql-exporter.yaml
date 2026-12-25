@@ -173,7 +173,7 @@ spec:
             limits: { memory: 32Mi }
       containers:
         - name: sql-exporter
-          image: burningalchemist/sql_exporter:0.25.0@sha256:1f97b7fb15e139eeb4e0d2d32b015dce0957e9d4a70868e1646b92051c1054ff
+          image: burningalchemist/sql_exporter:0.25.1@sha256:21cf06c86f50b742ba43e2230d7c7f01c528a730ac8ce144cc0e007c3f43c83c
           args:
             - "-config.file=/config/sql_exporter.yml"
             - "-web.listen-address=:9399"
