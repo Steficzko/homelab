@@ -1,0 +1,37 @@
+# Prague Unraid nfs-guard (2026-12-24, /boot/config/scripts/nfs-guard.sh, cron every 5 min +
+# go file at boot+120s). It repairs rpcbind / nfsd-on-LAN / mountd and logs to syslog with tag
+# nfs-guard, which Alloy ships as app="nfs-guard". Root cause and fix: see that script's header.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loki-rules-nfs-guard
+  namespace: monitoring
+  labels:
+    loki_rule: ""                            # picked up by the loki-sc-rules sidecar
+  annotations:
+    k8s-sidecar-target-directory: "fake"     # relative to /rules => /rules/fake (single tenant)
+data:
+  nfs-guard.yaml: |
+    groups:
+      - name: nfs-guard
+        rules:
+          - alert: NfsGuardRepairFailed
+            expr: sum(count_over_time({job="syslog", host="NodeRepy", app="nfs-guard"} |= "REPAIR FAILED" [10m])) > 0
+            labels:
+              severity: critical
+            annotations:
+              summary: "Prague Unraid NFS is down and nfs-guard could not repair it"
+              description: >-
+                nfsd is not listening on 192.168.1.100:2049 after an rc.nfsd restart. On .100:
+                `ss -ltn 'sport = :2049'`, `cat /proc/fs/nfsd/threads`, `grep -E 'rc.nfsd|rc.rpc|nfs-guard'
+                /var/log/syslog | tail -30`. Cluster NFS pods hang until it is back.
+          - alert: NfsGuardRepaired
+            expr: sum(count_over_time({job="syslog", host="NodeRepy", app="nfs-guard"} |= "repaired" [1h])) > 0
+            labels:
+              severity: warning
+            annotations:
+              summary: "nfs-guard had to repair NFS on Prague Unraid in the last hour"
+              description: >-
+                It worked, but something knocked NFS over (reboot, network reload, tailscale event).
+                `grep -E 'nfs-guard|reload_services|rc.nfsd' /var/log/syslog` on .100 shows what. If
+                pods hit stale handles in that window, restart them.
