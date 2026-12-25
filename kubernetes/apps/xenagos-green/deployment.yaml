@@ -19,7 +19,7 @@ spec:
           command: [sh, -c, 'cd /app && ls /data/guides/*/*.html >/dev/null 2>&1 || exit 0; python3 -m praga.page --refresh /data/guides/*/*.html']
           env: [{ name: PRAGA_MIC_DIR, value: /data/mic }]   # Microphone content (#187), outside the served /data/guides
           volumeMounts: [{ name: data, mountPath: /data }, { name: tmp, mountPath: /tmp }]
-          resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }
+          resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 512Mi } }
           securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
       containers:
         - name: praga
@@ -39,7 +39,7 @@ spec:
           readinessProbe:
             httpGet: { path: /, port: http, httpHeaders: [{ name: Host, value: stefanos-green.xenagos.vip }] }
             periodSeconds: 10
-          resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 256Mi } }
+          resources: { requests: { cpu: 20m, memory: 64Mi }, limits: { memory: 512Mi } }
           securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
       volumes:
         - { name: data, persistentVolumeClaim: { claimName: praga-data } }
