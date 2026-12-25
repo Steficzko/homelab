@@ -63,12 +63,11 @@ spec:
             fsGroup: 1000
           containers:
             - name: backup
-              # nixery builds an image from the named nix packages: sh + coreutils
-              # (shell), sqlite3, mc, GNU tar, gzip, GNU grep. Pinned by digest so
-              # the build is reproducible; re-resolve deliberately, never `latest`.
+              # backup-tools (Steficzko/mc-image, rebuilt weekly): bash, coreutils, sqlite3,
+              # mc, GNU tar, gzip, GNU grep. Pinned by digest; bump deliberately, never `latest`.
               # Runs as the pod-level uid 1000 -- /data is 1000-owned and mounted
               # readOnly, /work is an emptyDir. No root, no package manager.
-              image: nixery.dev/shell/sqlite/minio-client/gnutar/gzip/gnugrep@sha256:1f5b7a15882a116513b8e9fbf1d55402b4d2836f3e115d1f08952519af911ffb
+              image: ghcr.io/steficzko/backup-tools:20261224@sha256:edc15fe592ad8643e2b1494881520bb4b9082a9ab9a96e1aa11cebf2e92d938f
               imagePullPolicy: IfNotPresent   # digest-only refs default to Always; nixery outage 2026-10-14 (STOR-51)
               envFrom:
                 - secretRef: { name: backup-s3-secret }   # AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_ENDPOINTS
