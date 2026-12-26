@@ -1,7 +1,7 @@
 # 2026-12-24: chart 12.2.6 ships velero v1.18.2; v1.18.5 fixes GHSA-8gv3-c356-fw76 / GHSA-vrfp-2x59-hcfm.
 image:
   repository: docker.io/velero/velero
-  tag: v1.18.5
+  tag: v1.19.0@sha256:da94e0de154f837db0ada37ea0c168428943dab2c872efc10481189925de395f
   digest: sha256:cb6211a50cc2e14392399b071ff2346585edf5f93a5039b61a5f3f7f88aab71e
 upgradeCRDs: false
 snapshotsEnabled: false
