@@ -9,7 +9,7 @@ spec:
     # CLSTR-43: grafana/helm-charts stopped at Loki 3.6; the chart moved to grafana-community.
     - repoURL: https://grafana-community.github.io/helm-charts
       chart: loki
-      targetRevision: 22.6.1
+      targetRevision: 22.8.0
       helm:
         releaseName: loki
         valueFiles:
