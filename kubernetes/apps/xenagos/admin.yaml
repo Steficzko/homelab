@@ -1,0 +1,107 @@
+# Prague Admin (OPS-9): adminprg.xenagos.vip. Same image as praga-guides; reads guide data READ-ONLY,
+# writes only its own log in praga-data:/admin (subPath). Same node as praga-guides (RWO) via podAffinity.
+# /data/admin was made once (mkdir -m 0700, uid 10001) from the praga-guides pod; backed up by praga-backup.
+# PRAGA_ADMIN_DIR switches every guide host off on this pod: never set it on praga-guides.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: praga-admin
+  namespace: xenagos
+spec:
+  replicas: 1
+  strategy: { type: Recreate }   # one writer to log.jsonl
+  selector:
+    matchLabels: { app: praga-admin }
+  template:
+    metadata:
+      labels: { app: praga-admin }
+    spec:
+      imagePullSecrets: [{ name: ghcr-pull }]
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector: { matchLabels: { app: praga-guides } }
+              topologyKey: kubernetes.io/hostname
+      securityContext:
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: praga
+          image: ghcr.io/steficzko/praga-guides:sha-27733dd0fe880570382bae560ac8d4cd633d2e30@sha256:0231e87d0e715a3b0445b2fa528960b8bdda500e93ee7433a9c4dce21be54f03
+          ports: [{ name: http, containerPort: 8900 }]
+          env:
+            - { name: PRAGA_DOMAIN, value: xenagos.vip }
+            - { name: PRAGA_ALLOW, value: "10.42.0.0/16,192.168.1.201/32,192.168.1.202/32,192.168.1.203/32,192.168.1.204/32,192.168.1.205/32" }
+            - { name: PRAGA_ADMIN, value: "1" }
+            - { name: PRAGA_ADMIN_DIR, value: /admin }
+            # pentest M1: verify the Access JWT on this pod (guide pods stay unset)
+            - { name: PRAGA_ACCESS_VERIFY, value: enforce }
+            - { name: PRAGA_ACCESS_TEAM, value: kostikidis.cloudflareaccess.com }
+            - { name: PRAGA_ACCESS_AUD, value: "adminprg=1e918628cbb0a3d2069eeccf59b401c4083946f6c947ff0461744ea7c2e1e967" }
+          volumeMounts:
+            - { name: data, mountPath: /data, readOnly: true }
+            - { name: data, mountPath: /admin, subPath: admin }
+            - { name: tmp, mountPath: /tmp }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 4
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: praga-data }
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: praga-admin
+  namespace: xenagos
+spec:
+  selector: { app: praga-admin }
+  ports: [{ name: http, port: 8900, targetPort: http }]
+---
+# reachable ONLY from cloudflared-xenagos; egress DNS + Cloudflare 443 (Access team certs)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: praga-admin, namespace: xenagos }
+spec:
+  podSelector: { matchLabels: { app: praga-admin } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app: cloudflared-xenagos } } }]
+      ports: [{ port: 8900 }]
+  egress:
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    - to:   # same Cloudflare ranges as praga-guides (Access team certs)
+        - { ipBlock: { cidr: 173.245.48.0/20 } }
+        - { ipBlock: { cidr: 103.21.244.0/22 } }
+        - { ipBlock: { cidr: 103.22.200.0/22 } }
+        - { ipBlock: { cidr: 103.31.4.0/22 } }
+        - { ipBlock: { cidr: 141.101.64.0/18 } }
+        - { ipBlock: { cidr: 108.162.192.0/18 } }
+        - { ipBlock: { cidr: 190.93.240.0/20 } }
+        - { ipBlock: { cidr: 188.114.96.0/20 } }
+        - { ipBlock: { cidr: 197.234.240.0/22 } }
+        - { ipBlock: { cidr: 198.41.128.0/17 } }
+        - { ipBlock: { cidr: 162.158.0.0/15 } }
+        - { ipBlock: { cidr: 104.16.0.0/13 } }
+        - { ipBlock: { cidr: 104.24.0.0/14 } }
+        - { ipBlock: { cidr: 172.64.0.0/13 } }
+        - { ipBlock: { cidr: 131.0.72.0/22 } }
+      ports: [{ port: 443, protocol: TCP }]

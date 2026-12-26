@@ -31,7 +31,7 @@ spec:
     - to: [{ podSelector: { matchLabels: { app: praga-places } } }]   # city-page stars/photos proxy (holds the key)
       ports: [{ port: 8790 }]
 ---
-# cloudflared: no ingress; egress DNS, Cloudflare edge (7844 QUIC/TCP, 443), praga-guides.
+# cloudflared: no ingress; egress DNS, Cloudflare edge (7844 QUIC/TCP, 443), praga-guides, praga-site, praga-admin.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: { name: cloudflared-xenagos, namespace: xenagos }
@@ -45,6 +45,8 @@ spec:
       ports: [{ port: 8900 }]
     - to: [{ podSelector: { matchLabels: { app: praga-site } } }]
       ports: [{ port: 8901 }]
+    - to: [{ podSelector: { matchLabels: { app: praga-admin } } }]   # Prague Admin (OPS-9)
+      ports: [{ port: 8900 }]
     - to: [{ ipBlock: { cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16] } }]
       ports: [{ port: 7844, protocol: UDP }, { port: 7844, protocol: TCP }, { port: 443 }]
 ---
