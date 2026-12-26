@@ -25,6 +25,7 @@ data:
       - { hostname: monika.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
       - { hostname: katka.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
       - { hostname: thanos.xenagos.vip, service: "http://praga-guides.xenagos.svc.cluster.local:8900" }
+      - { hostname: adminprg.xenagos.vip, service: "http://praga-admin.xenagos.svc.cluster.local:8900" }   # Prague Admin (OPS-9), own pod
       - service: http_status:404
 ---
 apiVersion: apps/v1

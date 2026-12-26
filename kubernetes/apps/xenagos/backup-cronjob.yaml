@@ -1,4 +1,4 @@
-# Every 20 min: tar guides/ trips/ inbox/ -> age-encrypt -> MinIO app-backups/praga-guides (same keys and layout
+# Every 20 min: tar guides/ trips/ inbox/ admin/ -> age-encrypt -> MinIO app-backups/praga-guides (same keys and layout
 # as the dev-seat praga-backup.timer it replaces): slot-HHMM (24h ring) + day-<Mon> (7d) at midnight. Size-verified.
 apiVersion: batch/v1
 kind: CronJob
@@ -34,7 +34,7 @@ spec:
                 - |
                   umask 077; T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
                   find /data/guides/state -name '*.before-reset-*' -mtime +30 -delete
-                  rc=0; tar czf "$T/s.tgz" -C /data guides trips inbox || rc=$?
+                  rc=0; tar czf "$T/s.tgz" -C /data guides trips inbox admin || rc=$?
                   [ "$rc" -le 1 ] || { echo "archive failed ($rc)" >&2; exit 1; }   # 1 = a tick landed mid-read: archive is still good
                   tar tzf "$T/s.tgz" >/dev/null
                   age -r "$AGE_RECIPIENT" -o "$T/s.age" "$T/s.tgz"
