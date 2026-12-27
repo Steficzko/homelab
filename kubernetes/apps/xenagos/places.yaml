@@ -26,7 +26,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: places
-          image: ghcr.io/steficzko/praga-guides:sha-7aaef3b08e3e52cb19af0ccf1591db9b59b839ae@
+          image: ghcr.io/steficzko/praga-guides:sha-b99e3bcea622154260d82c3ef512688501727dbc@sha256:5cb41ae5be8ea533fbd583c0f8604d4c6b5c00858f653100259fee910e32fcd2
           command: [python3, -m, praga.places]
           ports: [{ name: http, containerPort: 8790 }]
           env:
