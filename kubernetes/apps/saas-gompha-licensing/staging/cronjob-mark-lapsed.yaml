@@ -34,7 +34,7 @@ spec:
           imagePullSecrets: [{name: ghcr-pull}]
           containers:
             - name: mark-lapsed
-              image: ghcr.io/steficzko/gompha-licensing:lic-v0.1.4
+              image: ghcr.io/steficzko/gompha-licensing:lic-v0.1.4-r1@sha256:da288afa556b3bd044c7f055ea986e92ba74e94813060df095e214a5f5578664
               command: ["/bin/sh", "-ec"]
               args:
                 - |

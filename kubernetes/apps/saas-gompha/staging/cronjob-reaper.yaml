@@ -40,7 +40,7 @@ spec:
           imagePullSecrets: [{name: ghcr-pull}]
           containers:
             - name: reaper
-              image: ghcr.io/steficzko/gompha-clinic:clinic-v0.1.38
+              image: ghcr.io/steficzko/gompha-clinic:clinic-v0.1.38-r1@sha256:03121c845b02005a7609d9c080bf759c6275f06c1ee068342720470a6aa1aa00
               command: ["/bin/sh", "-ec"]
               args:
                 - |

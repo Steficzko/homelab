@@ -59,7 +59,7 @@ spec:
         # migration 0001 as gompha_owner — the ONLY step that does DDL; the
         # migration's GRANT block then hands table privileges to gompha_app.
         - name: migrate
-          image: ghcr.io/steficzko/gompha-clinic:clinic-v0.1.38
+          image: ghcr.io/steficzko/gompha-clinic:clinic-v0.1.38-r1@sha256:03121c845b02005a7609d9c080bf759c6275f06c1ee068342720470a6aa1aa00
           # Wait for Postgres first — same loop, same reason as the reaper
           # (cronjob-reaper.yaml): on a FIRST sync the database is still running
           # initdb (TCP not listening yet) and kube-router has not admitted this
@@ -82,7 +82,7 @@ spec:
             limits: {memory: 128Mi}
       containers:
         - name: api
-          image: ghcr.io/steficzko/gompha-clinic:clinic-v0.1.38
+          image: ghcr.io/steficzko/gompha-clinic:clinic-v0.1.38-r1@sha256:03121c845b02005a7609d9c080bf759c6275f06c1ee068342720470a6aa1aa00
           ports: [{containerPort: 8000, name: http}]
           env:
             # runtime role — subject to FORCE RLS (never the owner)

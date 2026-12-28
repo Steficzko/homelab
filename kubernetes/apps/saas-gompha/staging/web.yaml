@@ -37,7 +37,7 @@ spec:
       imagePullSecrets: [{name: ghcr-pull}]
       containers:
         - name: web
-          image: ghcr.io/steficzko/gompha-web:clinic-v0.1.38
+          image: ghcr.io/steficzko/gompha-web:clinic-v0.1.38-r1@sha256:1b6462315c0f78c4dc47788011cb01be2c9c10418d78573c733ff1cb760c69d5
           ports: [{containerPort: 80, name: http}]
           resources:
             requests: {cpu: 10m, memory: 32Mi}
