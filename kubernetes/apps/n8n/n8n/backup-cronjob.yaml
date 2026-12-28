@@ -73,11 +73,11 @@ spec:
             fsGroup: 1001
           initContainers:
             - name: copy-mc
-              image: ghcr.io/steficzko/mc:RELEASE.2025-08-13T08-35-41Z@sha256:bf541e52bc15ac95e123184c0dd04ac420acfec0e5697737b5c33b03c4bf82f2   # Steficzko/mc-image; was a GitHub download per run — github.com 504ed the nixery curl 2026-11-08
+              image: ghcr.io/steficzko/mc:src-77f82e18b5-20261228@sha256:46470544078082ea3f175ed236b24a91c66f7ee6b0f7ce10b1b6e78a36ed558e   # Steficzko/mc-image; was a GitHub download per run — github.com 504ed the nixery curl 2026-11-08
               imagePullPolicy: IfNotPresent   # digest-only refs default to Always; nixery outage 2026-10-14 (STOR-51)
               securityContext:
                 runAsUser: 0                  # mc is 0711 root-owned; need root to read+copy it
-              command: ["/bin/sh", "-c", "set -e; cp /mc /tools/mc && echo 01f866e9c5f9b87c2b09116fa5d7c06695b106242d829a8bb32990c00312e891\ \ /tools/mc | sha256sum -c -"]
+              command: ["/bin/sh", "-c", "set -e; cp /mc /tools/mc && echo a0ee3c5ad9f32d12b09693a39a93e9a2e4e610bc3d3e66bac0baa56233dcf5c3\ \ /tools/mc | sha256sum -c -"]
               volumeMounts:
                 - { name: tools, mountPath: /tools }
           containers:

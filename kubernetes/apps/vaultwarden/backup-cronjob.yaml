@@ -67,7 +67,7 @@ spec:
               # mc, GNU tar, gzip, GNU grep. Pinned by digest; bump deliberately, never `latest`.
               # Runs as the pod-level uid 1000 -- /data is 1000-owned and mounted
               # readOnly, /work is an emptyDir. No root, no package manager.
-              image: ghcr.io/steficzko/backup-tools:20261224@sha256:edc15fe592ad8643e2b1494881520bb4b9082a9ab9a96e1aa11cebf2e92d938f
+              image: ghcr.io/steficzko/backup-tools:20261228@sha256:9d6ca1b5412894a97b18907cde9e5291ce25356d4924f7498f3397bb115a8862
               imagePullPolicy: IfNotPresent   # digest-only refs default to Always; nixery outage 2026-10-14 (STOR-51)
               envFrom:
                 - secretRef: { name: backup-s3-secret }   # AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_ENDPOINTS
