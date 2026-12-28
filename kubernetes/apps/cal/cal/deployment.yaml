@@ -32,13 +32,14 @@ spec:
           # Self-built: upstream (now calcom/cal.diy) stopped publishing images after v6.2.0
           # and its Dockerfile is still node:20 (EOL, CVE-2026-111497). Same tag, rebuilt on
           # a patched Node by github.com/Steficzko/cal-image; rerun that workflow for the next CVE.
-          image: ghcr.io/steficzko/cal:v6.2.0-node22.24.0-trixie-slim-next16.4.6@sha256:f375fa33e1b78715d1baa95b5351ee69e61445b7d359633ccb7e959cd4f2d8b1
+          image: ghcr.io/steficzko/cal:f54cedca20f59de526c432f06d26e26ecd71b9ee-node22.24.0-trixie-slim-next16.4.6-main-r2@sha256:230a716c73ff9e60767090919f31636b1df5cf2ec9c7c1abc505013eafc967bf   # cal.diy main f54cedc, ADR-054 draft
           envFrom:
             - secretRef:
                 name: cal-secret
           env:
             - { name: NEXT_PUBLIC_WEBAPP_URL, value: "https://cal.kostikidis.net" }
             - { name: NEXTAUTH_URL, value: "https://cal.kostikidis.net" }
+            - { name: DATABASE_HOST, value: "postgres:5432" }   # start.sh waits for the DB (was unset: wait skipped)
             - { name: NEXT_PUBLIC_LICENSE_CONSENT, value: "agree" }
             - { name: CALCOM_TELEMETRY_DISABLED, value: "1" }
             - { name: EMAIL_FROM, value: "kostikidis.network@gmail.com" }
