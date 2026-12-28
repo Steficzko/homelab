@@ -101,7 +101,7 @@ spec:
       imagePullSecrets: [{name: ghcr-pull}]
       containers:
         - name: migrate
-          image: ghcr.io/steficzko/dental-api:v0.40.0   # STAGING TAG — bump with staging.yaml, every time
+          image: ghcr.io/steficzko/dental-api:v0.40.0-r1@sha256:35a368332e6649787a8d618bc253cc403e30e6f272b635d73499e2466d5bcd83   # STAGING TAG (v0.40.0 rebuilt, CVE wave 3) — bump with staging.yaml, every time
           command: ["python", "-m", "app.migrate"]
           env:
             - name: DATABASE_URL_SUPERUSER
