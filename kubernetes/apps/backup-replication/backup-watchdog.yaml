@@ -29,7 +29,7 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: watchdog
-              image: ghcr.io/steficzko/backup-tools:20261224@sha256:edc15fe592ad8643e2b1494881520bb4b9082a9ab9a96e1aa11cebf2e92d938f   # mc + curl + jq in one
+              image: ghcr.io/steficzko/backup-tools:20261228@sha256:9d6ca1b5412894a97b18907cde9e5291ce25356d4924f7498f3397bb115a8862   # mc + curl + jq in one
               imagePullPolicy: IfNotPresent   # digest-only refs default to Always; nixery outage 2026-10-14 (STOR-51)
               envFrom:
                 - secretRef: { name: minio-replication-secret }   # SRC_/DST_ ACCESS_KEY + SECRET_KEY
