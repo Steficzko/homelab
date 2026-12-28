@@ -40,7 +40,7 @@ spec:
       imagePullSecrets: [{name: ghcr-pull}]
       containers:
         - name: api
-          image: ghcr.io/steficzko/dental-api:v0.40.0   # STAGING TAG — leads production
+          image: ghcr.io/steficzko/dental-api:v0.40.0-r1@sha256:35a368332e6649787a8d618bc253cc403e30e6f272b635d73499e2466d5bcd83   # STAGING TAG (v0.40.0 rebuilt, CVE wave 3) — leads production
           ports: [{containerPort: 8000, name: http}]
           env:
             # Staging answers on kostikidis.net only; leaving gompha.com out
