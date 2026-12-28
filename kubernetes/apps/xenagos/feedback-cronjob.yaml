@@ -27,7 +27,7 @@ spec:
           securityContext: { runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
           containers:
             - name: digest
-              image: ghcr.io/steficzko/praga-guides:sha-051f66654a0e1663ffaed53e5d766f508f608571@sha256:b3a75f00b979438f1a307fe9f07b20ddb916331e3f96612d01312d3c0f32a6d1
+              image: ghcr.io/steficzko/praga-guides:sha-e88c727fde249ee69df7116cae89514d5c97c42c@sha256:2c7fa42394d01a9d2364769f6a50426c0dc6bb2f20b661928a765a08c59e691e
               envFrom: [{ secretRef: { name: praga-telegram } }]   # TG_TOKEN TG_CHAT: the owner's alerts bot
               command: [python3, -m, praga.feedback, digest, --dir, /data/guides]
               volumeMounts: [{ name: data, mountPath: /data }]
