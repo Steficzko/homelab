@@ -93,7 +93,7 @@ spec:
         - name: postgres
           # 17: schema developed + tested against PG17. Digest-pinned (review
           # N1; sibling licensing/dental pin the same way).
-          image: postgres:17-alpine@sha256:af0fdbc877fc571fd90e131fc083cd84b6ab35e2123a34192592c016cffb8428
+          image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
           ports: [{containerPort: 5432}]
           # Observability (data.md "measure before indexing"; operating.md).
           # pg_stat_statements normalises constants, so it never holds a
