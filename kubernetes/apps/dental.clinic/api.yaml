@@ -19,7 +19,7 @@ spec:
       imagePullSecrets: [{name: ghcr-pull}]
       containers:
         - name: api
-          image: ghcr.io/steficzko/dental-api:v0.40.0   # PRODUCTION TAG - promoted 2026-08-07
+          image: ghcr.io/steficzko/dental-api:v0.40.0-r1@sha256:35a368332e6649787a8d618bc253cc403e30e6f272b635d73499e2466d5bcd83   # PRODUCTION TAG (v0.40.0 rebuilt 2026-12-28, CVE wave 3) - promoted 2026-08-07
           ports: [{containerPort: 8000, name: http}]
           env:
             - {name: BASE_DOMAIN, value: "gompha.com,kostikidis.net"}  # rebrand = this one value
