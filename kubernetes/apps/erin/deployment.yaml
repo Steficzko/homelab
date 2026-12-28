@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: erin
-          image: mosswill/erin:1.22.0@sha256:648fc42dbcde22528c60141e7f289d817b3a3082afb23157a38b2087479d114a
+          image: ghcr.io/steficzko/erin-patched:20261228-aae54c5@sha256:789079f63ae5c5c5edfdbaa9fe645dfe561259bfacfaf532e7015a9c16fceebd   # erin 1.22.0 on current caddy 2 (upstream image on EOSL alpine 3.20); Steficzko/patched-images
           env:
             # PUBLIC_URL IS THE CADDY SITE ADDRESS (docker/Caddyfile line 34 is
             # literally `{$PUBLIC_URL} {`). It MUST stay http:// even though the

@@ -25,7 +25,7 @@ spec:
                     operator: DoesNotExist
       containers:
         - name: linkding
-          image: sissbruecker/linkding:1.47.0@sha256:e35cb50e0581178f245125ffaa909c565416c94c9f22ace305a7d234a4345522
+          image: ghcr.io/steficzko/linkding-patched:20261228-aae54c5@sha256:016ff75037e6f99fc6f3b333f0ab76eba71db3770483ed0384fde93640d9cba0   # linkding 1.47.0 + Debian/Django/PyJWT/certifi fixes; Steficzko/patched-images
           ports:
             - containerPort: 9090
           env:
