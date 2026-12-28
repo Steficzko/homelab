@@ -14,7 +14,7 @@ spec:
     spec:
       containers:
         - name: app
-          image: ghcr.io/steficzko/padle:v0.2.0@sha256:66a292130a60dc88244e82d1619c2e8bd238ff1be8458c4291a437a85b78a3ac
+          image: ghcr.io/steficzko/padle:v0.2.0-r1@sha256:c2ecd2df2e7d1e07f5bfe7d84ef9a4a6e0fcf1f2870fb7a946811ab4e3e47f31
           ports:
             - containerPort: 8000
               name: http

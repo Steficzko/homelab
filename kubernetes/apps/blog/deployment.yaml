@@ -22,7 +22,7 @@ spec:
               app: blog
       containers:
         - name: blog
-          image: ghcr.io/steficzko/kostikidis-blog:2babaa1de1efe8f567289f2aee9825837d1c623b
+          image: ghcr.io/steficzko/kostikidis-blog:2babaa1de1efe8f567289f2aee9825837d1c623b@sha256:07074a523a8f3b1477226ba62b20913beca25ce28029670b200aac9778253634
           ports:
             - containerPort: 80
           resources:
