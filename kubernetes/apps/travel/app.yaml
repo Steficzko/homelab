@@ -27,7 +27,7 @@ spec:
     spec:
       containers:
         - name: site
-          image: ghcr.io/steficzko/travel:v0.2.1
+          image: ghcr.io/steficzko/travel:v0.2.1-r1@sha256:2dd230dca3764be32bc9655ef973ce040d5d83d3932addf186bf045a7464556e   # CVE wave 2 rebuild, fresh nginx alpine base
           ports:
             - containerPort: 80
               name: http

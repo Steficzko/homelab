@@ -20,7 +20,7 @@ spec:
         - name: excalidraw
           # excalidraw is a static client-side app (nginx) — no backend, drawings live in
           # the browser's local storage. Pinned by digest for reproducibility.
-          image: excalidraw/excalidraw:latest@sha256:f7ee194addd607bf831d2af0f0a34463dd4225e426cf35199ef0b12a803398e9
+          image: ghcr.io/steficzko/excalidraw-patched:20261228-aae54c5@sha256:412aafebf65e54a2f099f56fae9b85d348ec2c1dc7c18043a34162edea9fe53e   # upstream static build on current nginx alpine; Steficzko/patched-images
           ports:
             - containerPort: 80
           securityContext:
