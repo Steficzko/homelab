@@ -18,7 +18,7 @@ spec:
       imagePullSecrets: [{name: ghcr-pull}]
       containers:
         - name: nginx
-          image: ghcr.io/steficzko/dental-spa:v0.40.0   # PRODUCTION TAG - promoted 2026-08-07; semver, never :latest
+          image: ghcr.io/steficzko/dental-spa:v0.40.0-r1@sha256:931ffa963fd7c222311f4ad807ced4d7f8ac6f49734b1bea76227a4e8fe2c094   # PRODUCTION TAG - v0.40.0 rebuilt on fresh base 2026-12-28 (promoted 2026-08-07); semver, never :latest
           ports: [{containerPort: 8080, name: http}]
           volumeMounts:
             - {name: nginx-conf, mountPath: /etc/nginx/conf.d}
