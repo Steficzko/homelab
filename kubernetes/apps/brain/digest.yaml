@@ -252,7 +252,7 @@ spec:
             runAsNonRoot: true
           containers:
             - name: digest
-              image: ghcr.io/jauderho/yt-dlp:latest@sha256:d00f78accde7c896806748cb7d9469e8b13fef2369aad75e3864e19eeffda895
+              image: ghcr.io/jauderho/yt-dlp:latest@sha256:9b0c08585ef921eccd58fcfb2cc27056c2353a9b7cb636b6ba7aae8abe7e00ab
               command: ["python3", "/app/digest.py"]
               securityContext:
                 readOnlyRootFilesystem: true
