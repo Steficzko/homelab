@@ -52,8 +52,9 @@ spec:
             - { name: TMPDIR, value: /tmp }
           ports:
             - { name: metrics, containerPort: 8080 }
-          livenessProbe:
-            httpGet: { path: /healthz, port: metrics }
+          livenessProbe:   # STOR-62: an Unraid restart can leave a stale NFS handle; ls fails on it, so the kubelet restarts the pod and it remounts fresh (same as Immich).
+            exec: { command: ["sh", "-c", "ls /data/data /data/paperless-consume >/dev/null 2>&1 && wget -q -T 5 -O /dev/null http://127.0.0.1:8080/healthz"] }
+            timeoutSeconds: 10
             initialDelaySeconds: 90
             periodSeconds: 60
             failureThreshold: 3
@@ -89,8 +90,9 @@ spec:
             - { name: gui, containerPort: 8384 }
             - { name: sync-tcp, containerPort: 22000, protocol: TCP }
             - { name: sync-udp, containerPort: 22000, protocol: UDP }
-          livenessProbe:
-            httpGet: { path: /rest/noauth/health, port: gui }
+          livenessProbe:   # STOR-62: an Unraid restart can leave a stale NFS handle; ls fails on it, so the kubelet restarts the pod and it remounts fresh (same as Immich).
+            exec: { command: ["sh", "-c", "ls /data/data >/dev/null 2>&1 && curl -fsS -m 5 -o /dev/null http://127.0.0.1:8384/rest/noauth/health"] }
+            timeoutSeconds: 10
             initialDelaySeconds: 30
             periodSeconds: 60
           volumeMounts:

@@ -79,9 +79,9 @@ spec:
             initialDelaySeconds: 30
             periodSeconds: 10
             failureThreshold: 10
-          livenessProbe:
-            tcpSocket:
-              port: 80
+          livenessProbe:   # STOR-62: an Unraid restart can leave a stale NFS handle; ls fails on it, so the kubelet restarts the pod and it remounts fresh (same as Immich).
+            exec: { command: ["sh", "-c", "ls /var/www/html/data >/dev/null 2>&1 && curl -s -m 5 -o /dev/null http://127.0.0.1:80/"] }
+            timeoutSeconds: 10
             initialDelaySeconds: 60
             periodSeconds: 30
             failureThreshold: 5
