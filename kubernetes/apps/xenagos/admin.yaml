@@ -30,7 +30,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: praga
-          image: ghcr.io/steficzko/praga-guides:sha-2b2d3c0d4da5d43c8bb0f6f88d44b32cdd20615e@sha256:4c24fe593ec3335dca556796c1098baae7dea2983de60fe6dee3726162fda0c2
+          image: ghcr.io/steficzko/praga-guides:sha-54083149cd604484e7c7244ab3d1832cd22f05f8@sha256:35ad384754c3549b23e8a88ed546d6bae94614504e9bd38cf83278c4317dc4c5
           ports: [{ name: http, containerPort: 8900 }]
           env:
             - { name: PRAGA_DOMAIN, value: xenagos.vip }
