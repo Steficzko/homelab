@@ -12,7 +12,7 @@ spec:
       securityContext: { runAsUser: 10001, runAsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
       containers:
         - name: site
-          image: ghcr.io/steficzko/praga-guides:sha-54083149cd604484e7c7244ab3d1832cd22f05f8@sha256:35ad384754c3549b23e8a88ed546d6bae94614504e9bd38cf83278c4317dc4c5
+          image: ghcr.io/steficzko/praga-guides:sha-a62aada07538cbcf6b9d471fe88245569b91c064@sha256:c1be6559a6bc91ae574d585a399e0d3c550711146b26ba3fb1539ceb1e7f6e8b
           command: [python3, -m, praga.serve, --dir, /tmp/empty, --site, /app/site, --host, 0.0.0.0, --port, "8901"]
           ports: [{ name: http, containerPort: 8901 }]
           env:
