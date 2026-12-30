@@ -1,0 +1,66 @@
+# Telegram guide bot, long-poll loop (praga/tg.py --loop, PR #270): replaces praga-notify's 5-min tg run.
+# Owner 30 Dec: "start Telegram without Qwen" (PRAGA_LISTPARSE_CHECK_MODEL unset = no second reader).
+# Links guides' chats, sends each guide its own events, and imports rooming/name lists sent as photo/PDF
+# (parsed on the home Ollama, gemma4:12b; every import waits on the owner's Confirm). 1 replica + Recreate:
+# never two pollers on one getUpdates offset. Never run on green with live's token.
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: praga-tg, namespace: xenagos }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: praga-tg } }
+  template:
+    metadata: { labels: { app: praga-tg } }
+    spec:
+      imagePullSecrets: [{ name: ghcr-pull }]
+      affinity:   # RWO praga-data: same node as the server
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector: { matchLabels: { app: praga-guides } }
+              topologyKey: kubernetes.io/hostname
+      securityContext: { runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: tg
+          image: ghcr.io/steficzko/praga-guides:sha-e9ec5f0e0b617c43bf9b5f87e11c6ef6d156082a@sha256:a1cec45982f2634a56836e5624980b83c863fa345c107aa8b6619b04fbac7742
+          envFrom: [{ secretRef: { name: praga-telegram } }, { secretRef: { name: praga-telegram-guides, optional: true } }]
+          env:
+            - { name: PRAGA_TG_BOT, value: Xenagos_bot }
+            - { name: PRAGA_DOMAIN, value: xenagos.vip }
+            - { name: PRAGA_MIC_DIR, value: /data/mic }
+            - { name: PRAGA_LISTPARSE_URL, value: "http://192.168.1.224:11434" }
+            - { name: PRAGA_LISTPARSE_MODEL, value: "gemma4:12b" }
+            - { name: PRAGA_LISTPARSE_TMP, value: /tmp }
+          command: [python3, -m, praga.tg, --dir, /data/guides, --loop]
+          volumeMounts: [{ name: data, mountPath: /data }, { name: tmp, mountPath: /tmp }]
+          resources: { requests: { cpu: 10m, memory: 64Mi }, limits: { memory: 512Mi } }   # pdftoppm capped at 1600 px (pentest)
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: praga-data }
+        - name: tmp
+          emptyDir: { sizeLimit: 256Mi }   # page renders; a refused 40 MB PDF peaked at 126 MB (pentest)
+---
+# praga-tg: DNS, Telegram (same ranges as praga-notify) and the home Ollama only. No ingress.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: praga-tg, namespace: xenagos }
+spec:
+  podSelector: { matchLabels: { app: praga-tg } }
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: kube-system } } }]
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    - to:
+        - { ipBlock: { cidr: 149.154.160.0/20 } }
+        - { ipBlock: { cidr: 91.108.4.0/22 } }
+        - { ipBlock: { cidr: 91.108.8.0/22 } }
+        - { ipBlock: { cidr: 91.108.12.0/22 } }
+        - { ipBlock: { cidr: 91.108.16.0/22 } }
+        - { ipBlock: { cidr: 91.108.20.0/22 } }
+        - { ipBlock: { cidr: 91.108.56.0/22 } }
+        - { ipBlock: { cidr: 91.105.192.0/23 } }
+        - { ipBlock: { cidr: 185.76.151.0/24 } }
+      ports: [{ port: 443 }]
+    - to: [{ ipBlock: { cidr: 192.168.1.224/32 } }]
+      ports: [{ port: 11434 }]
