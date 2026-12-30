@@ -1,4 +1,4 @@
-# praga-guides: reachable ONLY from cloudflared-green (+ port-forward); egress DNS + Cloudflare (Turnstile siteverify) only.
+# praga-guides: reachable ONLY from cloudflared-green (+ port-forward); egress DNS + Cloudflare (Turnstile siteverify) + Ollama 192.168.1.224:11434 (list import).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata: { name: praga-guides, namespace: xenagos-green }
@@ -28,6 +28,9 @@ spec:
         - { ipBlock: { cidr: 172.64.0.0/13 } }
         - { ipBlock: { cidr: 131.0.72.0/22 } }
       ports: [{ port: 443 }]
+    # owner Go 30 Dec: list import test reaches the home GPU (Ollama, xt-ml) only
+    - to: [{ ipBlock: { cidr: 192.168.1.224/32 } }]
+      ports: [{ port: 11434 }]
 ---
 # cloudflared: no ingress; egress DNS, Cloudflare edge (7844 QUIC/TCP, 443), praga-guides.
 apiVersion: networking.k8s.io/v1
