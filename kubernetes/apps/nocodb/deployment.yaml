@@ -25,7 +25,7 @@ spec:
         - name: nocodb
           # Pinned to the 2026.08.0 release tag (NocoDB publishes both 0.265.x
           # and calendar tags; the calendar one matches the GitHub release).
-          image: nocodb/nocodb:2026.12.0@sha256:21ad9b7518dce838a8c858a642405b2341f1f795b0ac5f5f98e4c89fbdde9d11
+          image: nocodb/nocodb:2026.12.2@sha256:1944ae00bfc49640bf4d8e7c262f340852467fb2188ef3c8c324530f5d81e9bf
           env:
             # Metadata + table data in Postgres, NOT the bundled SQLite — SQLite
             # on a single PVC is the default and is the thing that makes NocoDB
