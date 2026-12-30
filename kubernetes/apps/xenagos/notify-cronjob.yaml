@@ -5,6 +5,7 @@ apiVersion: batch/v1
 kind: CronJob
 metadata: { name: praga-notify, namespace: xenagos }
 spec:
+  suspend: true   # 30 Dec: praga-tg (tg-loop.yaml) long-polls instead; never two pollers on one bot
   schedule: "*/5 * * * *"
   timeZone: Europe/Prague
   concurrencyPolicy: Forbid
