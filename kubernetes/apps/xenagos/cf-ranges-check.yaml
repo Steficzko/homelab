@@ -37,7 +37,7 @@ spec:
           securityContext: { runAsUser: 10001, runAsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
           containers:
             - name: check
-              image: ghcr.io/steficzko/praga-guides:sha-e9ec5f0e0b617c43bf9b5f87e11c6ef6d156082a@sha256:a1cec45982f2634a56836e5624980b83c863fa345c107aa8b6619b04fbac7742
+              image: ghcr.io/steficzko/praga-guides:sha-8df20d5f791731f51f80889fa6b7b552dda4afd4@sha256:b478685a62c750f7c0b221b66f6b66f0b75a30fc83fd606ffd6aae9dba66a0f4
               command: [python3, -c]
               args:
                 - |
