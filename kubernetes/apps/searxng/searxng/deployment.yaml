@@ -22,7 +22,7 @@ spec:
       # copy; seed the (read-only) ConfigMap into an emptyDir first.
       initContainers:
         - name: seed-settings
-          image: searxng/searxng:2026.12.29-7ec38c4a1@sha256:fdf393cb1f2650d2bf84a1776bd3a627da6118c9a08131ce30e6b82a8d500d37
+          image: searxng/searxng:2027.1.1-d2cb973ba@sha256:2ed146987413cda5e82eda3406d5d4e037a5adb2b7b8ab6d43a116761412c3b1
           command: ["sh", "-c", "cp /src/settings.yml /work/settings.yml && sed -i \"s|ultrasecretkey|$SEARXNG_SECRET|\" /work/settings.yml"]
           env:
             - name: SEARXNG_SECRET
@@ -37,7 +37,7 @@ spec:
               mountPath: /src
       containers:
         - name: searxng
-          image: searxng/searxng:2026.12.29-7ec38c4a1@sha256:fdf393cb1f2650d2bf84a1776bd3a627da6118c9a08131ce30e6b82a8d500d37
+          image: searxng/searxng:2027.1.1-d2cb973ba@sha256:2ed146987413cda5e82eda3406d5d4e037a5adb2b7b8ab6d43a116761412c3b1
           env:
             - name: TZ
               value: Europe/Prague
