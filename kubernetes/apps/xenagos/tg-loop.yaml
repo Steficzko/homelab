@@ -22,7 +22,7 @@ spec:
       securityContext: { runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, runAsNonRoot: true, seccompProfile: { type: RuntimeDefault } }
       containers:
         - name: tg
-          image: ghcr.io/steficzko/praga-guides:sha-fec78fffe05ed37742cda8e6108a388bd9f1df57@sha256:9673357d1be9f09e9250904fa45628d804816e0dc17d6d945e7af4f945e3ed10
+          image: ghcr.io/steficzko/praga-guides:sha-fa79e2352fc45b82a229bef8f373fca50d7899ea@sha256:85a33f05c76c32d9e719a3bd8b5ecccbe71c3851720dc0275d5da9bdc727e43d
           envFrom: [{ secretRef: { name: praga-telegram } }, { secretRef: { name: praga-telegram-guides, optional: true } }]
           env:
             - { name: PRAGA_TG_BOT, value: Xenagos_bot }
